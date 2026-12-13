@@ -12,7 +12,10 @@ use cpal::{
     FromSample, Sample, SampleFormat, SizedSample,
     traits::{DeviceTrait, HostTrait, StreamTrait},
 };
-use ringbuf::{HeapCons, HeapProd, HeapRb, traits::{Consumer, Producer, Split}};
+use ringbuf::{
+    HeapCons, HeapProd, HeapRb,
+    traits::{Consumer, Producer, Split},
+};
 
 use crate::{NovoxError, NovoxResult};
 
@@ -33,11 +36,11 @@ pub fn list_input_devices() -> NovoxResult<Vec<AudioDeviceInfo>> {
         .default_input_device()
         .and_then(|device| device.name().ok());
 
-    let devices = host
-        .input_devices()
-        .map_err(|error| NovoxError::SubsystemUnavailable(format!(
+    let devices = host.input_devices().map_err(|error| {
+        NovoxError::SubsystemUnavailable(format!(
             "could not enumerate audio input devices: {error}"
-        )))?;
+        ))
+    })?;
 
     let mut result = Vec::new();
     for device in devices {
@@ -87,15 +90,25 @@ impl AudioCapture {
         let device = match device_name {
             Some(requested_name) => host
                 .input_devices()
-                .map_err(|error| NovoxError::SubsystemUnavailable(format!(
-                    "could not enumerate audio input devices: {error}"
-                )))?
-                .find(|candidate| candidate.name().is_ok_and(|candidate_name| candidate_name == requested_name))
-                .ok_or_else(|| NovoxError::SubsystemUnavailable(format!(
-                    "audio input device '{requested_name}' was not found"
-                )))?,
+                .map_err(|error| {
+                    NovoxError::SubsystemUnavailable(format!(
+                        "could not enumerate audio input devices: {error}"
+                    ))
+                })?
+                .find(|candidate| {
+                    candidate
+                        .name()
+                        .is_ok_and(|candidate_name| candidate_name == requested_name)
+                })
+                .ok_or_else(|| {
+                    NovoxError::SubsystemUnavailable(format!(
+                        "audio input device '{requested_name}' was not found"
+                    ))
+                })?,
             None => host.default_input_device().ok_or_else(|| {
-                NovoxError::SubsystemUnavailable("no default audio input device is available".into())
+                NovoxError::SubsystemUnavailable(
+                    "no default audio input device is available".into(),
+                )
             })?,
         };
 
