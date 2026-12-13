@@ -239,7 +239,6 @@ impl YinEstimator {
     }
 }
 
-
 /// Complete worker-thread analysis configuration, connecting input cleanup to YIN.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PitchProcessorConfig {
