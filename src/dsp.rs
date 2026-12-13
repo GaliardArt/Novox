@@ -20,7 +20,7 @@ pub fn downmix_interleaved(
         ));
     }
     let channel_count = usize::from(channels);
-    if !input.len().is_multiple_of(channel_count) {
+    if input.len() % channel_count != 0 {
         return Err(NovoxError::InvalidConfiguration(
             "interleaved input length must be divisible by channel count".into(),
         ));
