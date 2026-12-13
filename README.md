@@ -32,7 +32,7 @@ C++ implementation remains preserved on dev/C++.
 | 6 | Desktop interface, settings and presets |
 | 7 | Integration, regression testing, packaging and NOVOX 1.0 |
 
-See docs/ARCHITECTURE.md for technical boundaries and engineering constraints.
+The Part 4 tracking API is exposed from `novox::tracking` through `NoteTracker`, `NoteTrackerConfig`, `NoteEvent` and `TrackingEvents`. It produces internal events; MIDI device output is implemented in Part 5.\n\nSee docs/ARCHITECTURE.md for technical boundaries and engineering constraints.
 
 ## Development requirements
 
