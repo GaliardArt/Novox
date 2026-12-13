@@ -58,9 +58,7 @@ impl YinConfig {
                 "YIN threshold must be between 0 and 1".into(),
             ));
         }
-        if !self.min_confidence.is_finite()
-            || !(0.0..=1.0).contains(&self.min_confidence)
-        {
+        if !self.min_confidence.is_finite() || !(0.0..=1.0).contains(&self.min_confidence) {
             return Err(NovoxError::InvalidConfiguration(
                 "YIN minimum confidence must be between 0 and 1".into(),
             ));
@@ -267,9 +265,7 @@ mod tests {
     fn sine_wave(frequency_hz: f32, sample_rate_hz: u32, length: usize) -> Vec<f32> {
         (0..length)
             .map(|index| {
-                (std::f32::consts::TAU * frequency_hz * index as f32
-                    / sample_rate_hz as f32)
-                    .sin()
+                (std::f32::consts::TAU * frequency_hz * index as f32 / sample_rate_hz as f32).sin()
                     * 0.7
             })
             .collect()
