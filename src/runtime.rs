@@ -431,9 +431,7 @@ mod tests {
             let samples: Vec<f32> = (0..frame_capacity)
                 .map(|index| {
                     let absolute_index = frame * frame_capacity + index;
-                    let phase = std::f32::consts::TAU
-                        * 440.0
-                        * absolute_index as f32
+                    let phase = std::f32::consts::TAU * 440.0 * absolute_index as f32
                         / sample_rate_hz as f32;
                     phase.sin() * 0.4
                 })
