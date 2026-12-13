@@ -313,7 +313,7 @@ fn worker_loop(receiver: Receiver<RuntimeCommand>, snapshot: Arc<Mutex<RuntimeSn
         }
     }
 
-    session = None;
+    drop(session);
     set_stopped(&snapshot);
 }
 
