@@ -152,9 +152,7 @@ impl NoteTracker {
         let Some(pitch) = accepted else {
             self.candidate = None;
             self.unvoiced_frames = self.unvoiced_frames.saturating_add(1);
-            if self.active_note.is_some()
-                && self.unvoiced_frames >= self.config.release_frames
-            {
+            if self.active_note.is_some() && self.unvoiced_frames >= self.config.release_frames {
                 self.stop_active(&mut events);
             }
             return events;
@@ -166,9 +164,10 @@ impl NoteTracker {
         match self.active_note {
             None => {
                 self.observe_candidate(note, pitch.frequency_hz, pitch.confidence);
-                if self.candidate.is_some_and(|candidate| {
-                    candidate.frames >= self.config.attack_frames
-                }) {
+                if self
+                    .candidate
+                    .is_some_and(|candidate| candidate.frames >= self.config.attack_frames)
+                {
                     let candidate = self.candidate.take().expect("candidate checked");
                     self.start_active(candidate, &mut events);
                 }
@@ -179,9 +178,10 @@ impl NoteTracker {
             }
             Some(_) => {
                 self.observe_candidate(note, pitch.frequency_hz, pitch.confidence);
-                if self.candidate.is_some_and(|candidate| {
-                    candidate.frames >= self.config.transition_frames
-                }) {
+                if self
+                    .candidate
+                    .is_some_and(|candidate| candidate.frames >= self.config.transition_frames)
+                {
                     let candidate = self.candidate.take().expect("candidate checked");
                     self.stop_active(&mut events);
                     self.start_active(candidate, &mut events);
@@ -316,9 +316,14 @@ mod tests {
         assert!(tracker.process(Some(estimate(440.0, 0.95))).is_empty());
         let events = tracker.process(Some(estimate(440.0, 0.95)));
         assert_eq!(events.len(), 1);
-        assert_eq!(events.get(0), Some(NoteEvent::NoteOn {
-            note: 69, frequency_hz: 440.0, confidence: 0.95
-        }));
+        assert_eq!(
+            events.get(0),
+            Some(NoteEvent::NoteOn {
+                note: 69,
+                frequency_hz: 440.0,
+                confidence: 0.95
+            })
+        );
         assert_eq!(tracker.active_note(), Some(69));
     }
 
@@ -343,7 +348,10 @@ mod tests {
         let events = tracker.process(Some(estimate(493.88, 0.95)));
         assert_eq!(events.len(), 2);
         assert_eq!(events.get(0), Some(NoteEvent::NoteOff { note: 69 }));
-        assert!(matches!(events.get(1), Some(NoteEvent::NoteOn { note: 71, .. })));
+        assert!(matches!(
+            events.get(1),
+            Some(NoteEvent::NoteOn { note: 71, .. })
+        ));
         assert_eq!(tracker.active_note(), Some(71));
     }
 
@@ -383,14 +391,20 @@ mod tests {
 
     #[test]
     fn validates_configuration() {
-        assert!(NoteTracker::new(NoteTrackerConfig {
-            attack_frames: 0,
-            ..NoteTrackerConfig::default()
-        }).is_err());
-        assert!(NoteTracker::new(NoteTrackerConfig {
-            frequency_smoothing: 1.5,
-            ..NoteTrackerConfig::default()
-        }).is_err());
+        assert!(
+            NoteTracker::new(NoteTrackerConfig {
+                attack_frames: 0,
+                ..NoteTrackerConfig::default()
+            })
+            .is_err()
+        );
+        assert!(
+            NoteTracker::new(NoteTrackerConfig {
+                frequency_smoothing: 1.5,
+                ..NoteTrackerConfig::default()
+            })
+            .is_err()
+        );
     }
 
     #[test]
@@ -433,8 +447,13 @@ mod tests {
             pitch,
         };
         tracker.process(Some(estimate));
-        assert_eq!(tracker.process(Some(estimate)).get(0), Some(NoteEvent::NoteOn {
-            note: 69, frequency_hz: 440.0, confidence: 0.95
-        }));
+        assert_eq!(
+            tracker.process(Some(estimate)).get(0),
+            Some(NoteEvent::NoteOn {
+                note: 69,
+                frequency_hz: 440.0,
+                confidence: 0.95
+            })
+        );
     }
 }
