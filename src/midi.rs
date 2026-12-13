@@ -4,7 +4,7 @@
 //! from the real-time audio callback. The native backend is provided by midir
 //! (ALSA on Linux and WinMM on Windows).
 
-use midir::{MidiOutput, MidiOutputConnection, MidiOutputPort};
+use midir::{MidiOutput, MidiOutputConnection};
 use crate::tracking::{NoteEvent, TrackingEvents};
 use crate::{NovoxError, NovoxResult};
 
@@ -133,16 +133,12 @@ impl MidiRouter {
     pub fn send_note_on(&mut self, note: u8, velocity: u8) -> NovoxResult<()> {
         validate_data_byte(note, "MIDI note")?;
         validate_data_byte(velocity, "MIDI velocity")?;
-        self.send_raw(&[
-            0x90 | self.config.channel_nibble(),
-            note,
-            velocity,
-        ])
+        self.send_raw(&note_on_message(self.config.channel_nibble(), note, velocity))
     }
 
     pub fn send_note_off(&mut self, note: u8) -> NovoxResult<()> {
         validate_data_byte(note, "MIDI note")?;
-        self.send_raw(&[0x80 | self.config.channel_nibble(), note, 0])
+        self.send_raw(&note_off_message(self.config.channel_nibble(), note))
     }
 
     /// Forward a stable tracker frame to the connected instrument.
@@ -223,12 +219,22 @@ impl MidiRouter {
         let value = value.min(16_383);
         let lsb = (value & 0x7F) as u8;
         let msb = ((value >> 7) & 0x7F) as u8;
-        self.send_raw(&[
-            0xE0 | self.config.channel_nibble(),
-            lsb,
-            msb,
-        ])
+        self.send_raw(&pitch_bend_message(self.config.channel_nibble(), value))
     }
+}
+
+
+fn note_on_message(channel_nibble: u8, note: u8, velocity: u8) -> [u8; 3] {
+    [0x90 | channel_nibble, note, velocity]
+}
+
+fn note_off_message(channel_nibble: u8, note: u8) -> [u8; 3] {
+    [0x80 | channel_nibble, note, 0]
+}
+
+fn pitch_bend_message(channel_nibble: u8, value: u16) -> [u8; 3] {
+    let [lsb, msb] = pitch_bend_data_bytes(value);
+    [0xE0 | channel_nibble, lsb, msb]
 }
 
 fn backend_error(context: &str, error: impl std::fmt::Display) -> NovoxError {
@@ -281,6 +287,14 @@ mod tests {
     }
 
     #[test]
+    fn note_messages_use_correct_status_and_data_bytes() {
+        assert_eq!(note_on_message(0, 69, 100), [0x90, 69, 100]);
+        assert_eq!(note_on_message(9, 60, 127), [0x99, 60, 127]);
+        assert_eq!(note_off_message(0, 69), [0x80, 69, 0]);
+        assert_eq!(note_off_message(9, 60), [0x89, 60, 0]);
+    }
+
+    #[test]
     fn pitch_bend_center_and_extremes_are_correct() {
         assert_eq!(cents_to_pitch_bend(0.0, 2), 8192);
         assert_eq!(cents_to_pitch_bend(200.0, 2), 16_383);
@@ -294,6 +308,8 @@ mod tests {
         assert_eq!(pitch_bend_data_bytes(8192), [0, 64]);
         assert_eq!(pitch_bend_data_bytes(16_383), [127, 127]);
         assert_eq!(pitch_bend_data_bytes(0), [0, 0]);
+        assert_eq!(pitch_bend_message(0, 8192), [0xE0, 0, 64]);
+        assert_eq!(pitch_bend_message(9, 16_383), [0xE9, 127, 127]);
     }
 
     #[test]
