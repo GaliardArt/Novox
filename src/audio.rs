@@ -12,10 +12,7 @@ use cpal::{
     FromSample, Sample, SampleFormat, SizedSample,
     traits::{DeviceTrait, HostTrait, StreamTrait},
 };
-use ringbuf::{
-    HeapCons, HeapProd, HeapRb,
-    traits::Split,
-};
+use ringbuf::{HeapCons, HeapProd, HeapRb, traits::Split};
 
 use crate::{NovoxError, NovoxResult};
 
