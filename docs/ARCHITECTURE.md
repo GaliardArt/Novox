@@ -15,7 +15,7 @@ reference implementation. All Rust development takes place on dev/Rust.
 | config | Validated, versioned application settings | 1 |
 | dsp | Mono downmix, biquad EQ filters and noise gate | 3 |
 | error | Shared error model | 1 |
-| midi | Cross-platform MIDI output, channel and Pitch Bend | 5 |
+| midi | Cross-platform MIDI output, device enumeration, channel, Note On/Off and Pitch Bend | 5 |
 | pitch | YIN fundamental-frequency estimation and MIDI note conversion | 3 |
 | presets | Local preset persistence and migration | 6 |
 | tracking | Confidence filtering, temporal stabilization, note transitions, hysteresis, deadband and internal Note On/Off events | 4 |
