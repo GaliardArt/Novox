@@ -49,6 +49,10 @@ jobs:
       - name: Generate dependency lockfile
         run: cargo generate-lockfile
 
+      - name: Print resolved dependency lockfile
+        shell: bash
+        run: cat Cargo.lock
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
