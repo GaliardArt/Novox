@@ -15,12 +15,12 @@ use std::{
 };
 
 use crate::{
+    NovoxError, NovoxResult,
     audio::{AudioCapture, AudioCaptureOptions, AudioLevel},
     config::AppConfig,
     midi::{MidiOutputConfig, MidiRouter},
     pitch::{PitchProcessor, PitchProcessorConfig, YinConfig, frequency_to_midi},
     tracking::{NoteTracker, NoteTrackerConfig},
-    NovoxError, NovoxResult,
 };
 
 const MIN_ANALYSIS_FREQUENCY_HZ: f32 = 55.0;
