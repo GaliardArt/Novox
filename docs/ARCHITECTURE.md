@@ -3,25 +3,40 @@
 ## Project direction
 
 The Rust rewrite is a clean implementation of NOVOX, not a line-by-line port of
-the former C++/JUCE code. The C++ implementation remains on `dev/C++` as the
-reference implementation. All Rust development takes place on `dev/Rust`.
+the former C++/JUCE code. The C++ implementation remains on dev/C++ as the
+reference implementation. All Rust development takes place on dev/Rust.
 
 ## Workspace boundaries
 
-The initial crate is intentionally dependency-light. External audio, MIDI and
-GUI libraries will be introduced in the phases that implement those systems.
-
 | Module | Responsibility | Planned phase |
 |---|---|---:|
-| `app` | Application lifecycle and orchestration | 6 |
-| `audio` | Device discovery, capture and real-time audio transport | 2 |
-| `config` | Validated, versioned application settings | 1 |
-| `dsp` | EQ, gating and noise-reduction primitives | 3 |
-| `error` | Shared error model | 1 |
-| `midi` | MIDI output, channel and Pitch Bend | 5 |
-| `pitch` | Fundamental-frequency estimation and note conversion | 3 |
-| `presets` | Local preset persistence and migration | 6 |
-| `tracking` | Note transitions, hysteresis and stabilization | 4 |
+| app | Application lifecycle and orchestration | 6 |
+| audio | Cross-platform device discovery, capture and real-time transport | 2 |
+| config | Validated, versioned application settings | 1 |
+| dsp | EQ, gating and noise-reduction primitives | 3 |
+| error | Shared error model | 1 |
+| midi | Cross-platform MIDI output, channel and Pitch Bend | 5 |
+| pitch | Fundamental-frequency estimation and note conversion | 3 |
+| presets | Local preset persistence and migration | 6 |
+| tracking | Note transitions, hysteresis and stabilization | 4 |
+
+## Platform policy
+
+Windows x64 and Linux x64 are first-class release targets. Platform-specific
+device APIs must remain behind portable module interfaces. CI must compile,
+lint and test both targets. Linux builds install ALSA development headers for
+CPAL; runtime device availability depends on the host audio system.
+
+## Audio engine constraints
+
+- CPAL owns device enumeration, stream configuration and host callbacks.
+- The callback performs no blocking I/O, logging, heap allocation or mutex locking.
+- Captured interleaved samples enter a bounded SPSC ring buffer.
+- The application worker consumes samples outside the real-time callback.
+- Queue overflow and asynchronous backend errors are counted for diagnostics.
+- Device selection is by exact device name, with system-default selection available.
+- Unsupported hardware sample formats fail with an explicit error rather than
+  silently producing corrupted audio.
 
 ## Engineering constraints
 
@@ -35,8 +50,6 @@ GUI libraries will be introduced in the phases that implement those systems.
 
 ## Build and quality gates
 
-The canonical validation commands are:
-
 ```sh
 cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
@@ -44,5 +57,6 @@ cargo test --all-targets
 cargo build --release
 ```
 
-GitHub Actions runs formatting, linting and tests on Linux and compiles the
-Windows x64 application on every push and pull request targeting `dev/Rust`.
+GitHub Actions runs formatting, linting, tests and native release builds on
+both Ubuntu Linux x64 and Windows x64 for pushes and pull requests targeting
+dev/Rust. Each platform publishes its native executable as a workflow artifact.
