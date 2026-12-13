@@ -221,7 +221,7 @@ impl AudioCapture {
         let (mut config, sample_format) = if options.sample_rate_hz.is_some()
             || options.input_channels.is_some()
         {
-            let ranges = device.supported_input_configs().map_err(|error| {
+            let mut ranges = device.supported_input_configs().map_err(|error| {
                 NovoxError::SubsystemUnavailable(format!(
                     "could not query supported input configurations for '{name}': {error}"
                 ))
