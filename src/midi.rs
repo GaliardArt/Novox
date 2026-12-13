@@ -311,7 +311,10 @@ mod tests {
 
     #[test]
     fn pitch_bend_is_channel_specific() {
-        let config = MidiOutputConfig { channel: 10, ..MidiOutputConfig::default() };
+        let config = MidiOutputConfig {
+            channel: 10,
+            ..MidiOutputConfig::default()
+        };
         assert_eq!(0xE0 | config.channel_nibble(), 0xE9);
     }
 
