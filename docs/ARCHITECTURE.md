@@ -18,7 +18,7 @@ reference implementation. All Rust development takes place on dev/Rust.
 | midi | Cross-platform MIDI output, channel and Pitch Bend | 5 |
 | pitch | YIN fundamental-frequency estimation and MIDI note conversion | 3 |
 | presets | Local preset persistence and migration | 6 |
-| tracking | Note transitions, hysteresis and stabilization | 4 |
+| tracking | Confidence filtering, temporal stabilization, note transitions, hysteresis, deadband and internal Note On/Off events | 4 |
 
 ## Platform policy
 
@@ -48,6 +48,17 @@ CPAL; runtime device availability depends on the host audio system.
 - Biquad low-pass, high-pass and peaking EQ filters are stateful and allocation-free while processing blocks.
 - The noise gate uses a smoothed level detector, hysteresis and attack/release timing to attenuate low-level background noise without hard switching.
 - DSP scratch storage is allocated before frame processing; these algorithms do not run in the real-time audio callback.
+
+## Note tracking and temporal stability
+
+- The tracker consumes pitch estimates on the analysis worker and rejects invalid frequencies and estimates below its confidence threshold.
+- Initial Note On requires a configurable number of consecutive valid frames (attack).
+- Note Off requires a configurable number of consecutive unvoiced/low-confidence frames (release), preventing brief dropouts from cutting notes.
+- A different note must persist for a configurable number of frames before a transition is accepted. A confirmed transition emits NoteOff for the previous note followed by NoteOn for the new note.
+- Frequency is smoothed in the logarithmic domain, which is perceptually aligned with musical pitch. A cents-based deadband ignores small fluctuations.
+- Event storage has fixed capacity for the maximum two events emitted by one frame; processing does not allocate.
+- Reset clears tracking state and emits NoteOff if a note was active.
+- These are internal note lifecycle events, not MIDI bytes or device output. MIDI encoding, routing and Pitch Bend belong to Part 5.
 
 ## Engineering constraints
 
