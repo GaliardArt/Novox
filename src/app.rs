@@ -247,11 +247,7 @@ impl NovoxApp {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     Self::status_dot(
                         ui,
-                        if snapshot.running {
-                            GREEN
-                        } else {
-                            MUTED
-                        },
+                        if snapshot.running { GREEN } else { MUTED },
                         if snapshot.running {
                             "Motor ativo"
                         } else {
