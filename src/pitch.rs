@@ -3,8 +3,8 @@
 //! The estimator is deterministic and hardware-independent. Scratch buffers are
 //! allocated at construction so processing a frame does not allocate memory.
 
-use crate::{NovoxError, NovoxResult};
 use crate::dsp::{Biquad, NoiseGate, NoiseGateConfig, downmix_interleaved};
+use crate::{NovoxError, NovoxResult};
 
 const NOTE_NAMES: [&str; 12] = [
     "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
@@ -290,11 +290,9 @@ impl PitchProcessor {
                 "pitch processor requires at least one input channel".into(),
             ));
         }
-        let required_capacity = ((config.yin.sample_rate_hz as f32
-            / config.yin.min_frequency_hz)
-            .ceil() as usize)
-            * 2
-            + 1;
+        let required_capacity =
+            ((config.yin.sample_rate_hz as f32 / config.yin.min_frequency_hz).ceil() as usize) * 2
+                + 1;
         if config.frame_capacity < required_capacity {
             return Err(NovoxError::InvalidConfiguration(format!(
                 "pitch processor frame capacity must be at least {required_capacity} samples"
@@ -396,7 +394,6 @@ mod tests {
             })
             .collect()
     }
-
 
     #[test]
     fn integrated_processor_detects_tone_from_stereo_input() {
