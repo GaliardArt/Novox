@@ -90,7 +90,7 @@ impl AudioCapture {
                 .map_err(|error| NovoxError::SubsystemUnavailable(format!(
                     "could not enumerate audio input devices: {error}"
                 )))?
-                .find(|candidate| candidate.name().as_deref() == Ok(requested_name))
+                .find(|candidate| candidate.name().is_ok_and(|candidate_name| candidate_name == requested_name))
                 .ok_or_else(|| NovoxError::SubsystemUnavailable(format!(
                     "audio input device '{requested_name}' was not found"
                 )))?,
