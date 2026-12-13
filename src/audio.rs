@@ -218,42 +218,43 @@ impl AudioCapture {
             ))
         })?;
 
-        let (mut config, sample_format) =
-            if options.sample_rate_hz.is_some() || options.input_channels.is_some() {
-                let ranges = device.supported_input_configs().map_err(|error| {
-                    NovoxError::SubsystemUnavailable(format!(
-                        "could not query supported input configurations for '{name}': {error}"
+        let (mut config, sample_format) = if options.sample_rate_hz.is_some()
+            || options.input_channels.is_some()
+        {
+            let ranges = device.supported_input_configs().map_err(|error| {
+                NovoxError::SubsystemUnavailable(format!(
+                    "could not query supported input configurations for '{name}': {error}"
+                ))
+            })?;
+
+            let range = ranges
+                .find(|range| {
+                    options
+                        .input_channels
+                        .is_none_or(|channels| range.channels() == channels)
+                        && options.sample_rate_hz.is_none_or(|rate| {
+                            rate >= range.min_sample_rate().0
+                                && rate <= range.max_sample_rate().0
+                        })
+                        && is_supported_sample_format(range.sample_format())
+                })
+                .ok_or_else(|| {
+                    NovoxError::InvalidConfiguration(format!(
+                        "device '{name}' does not support the requested channel count or sample rate"
                     ))
                 })?;
 
-                let range = ranges
-                    .find(|range| {
-                        options
-                            .input_channels
-                            .is_none_or(|channels| range.channels() == channels)
-                            && options.sample_rate_hz.is_none_or(|rate| {
-                                rate >= range.min_sample_rate().0
-                                    && rate <= range.max_sample_rate().0
-                            })
-                            && is_supported_sample_format(range.sample_format())
-                    })
-                    .ok_or_else(|| {
-                        NovoxError::InvalidConfiguration(format!(
-                            "device '{name}' does not support the requested channel count or sample rate"
-                        ))
-                    })?;
-
-                let sample_rate = options.sample_rate_hz.unwrap_or_else(|| {
-                    default_config.sample_rate().0.clamp(
-                        range.min_sample_rate().0,
-                        range.max_sample_rate().0,
-                    )
-                });
-                let selected = range.with_sample_rate(SampleRate(sample_rate));
-                (selected.config(), selected.sample_format())
-            } else {
-                (default_config.config(), default_config.sample_format())
-            };
+            let sample_rate = options.sample_rate_hz.unwrap_or_else(|| {
+                default_config
+                    .sample_rate()
+                    .0
+                    .clamp(range.min_sample_rate().0, range.max_sample_rate().0)
+            });
+            let selected = range.with_sample_rate(SampleRate(sample_rate));
+            (selected.config(), selected.sample_format())
+        } else {
+            (default_config.config(), default_config.sample_format())
+        };
 
         if let Some(frames) = options.buffer_size_frames {
             config.buffer_size = BufferSize::Fixed(frames);
