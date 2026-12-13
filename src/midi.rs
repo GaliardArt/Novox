@@ -19,6 +19,7 @@ pub struct MidiPortInfo {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MidiOutputConfig {
     pub channel: u8,
+    pub pitch_bend_enabled: bool,
     pub pitch_bend_range_semitones: u8,
 }
 
@@ -26,6 +27,7 @@ impl Default for MidiOutputConfig {
     fn default() -> Self {
         Self {
             channel: 1,
+            pitch_bend_enabled: true,
             pitch_bend_range_semitones: 2,
         }
     }
@@ -48,6 +50,16 @@ impl MidiOutputConfig {
 
     fn channel_nibble(self) -> u8 {
         self.channel - 1
+    }
+}
+
+impl From<crate::config::MidiSettings> for MidiOutputConfig {
+    fn from(settings: crate::config::MidiSettings) -> Self {
+        Self {
+            channel: settings.channel,
+            pitch_bend_enabled: settings.pitch_bend_enabled,
+            pitch_bend_range_semitones: settings.pitch_bend_range_semitones,
+        }
     }
 }
 
@@ -106,7 +118,9 @@ impl MidiRouter {
             config,
             connected_port_name: port_name,
         };
-        router.configure_pitch_bend_range()?;
+        if config.pitch_bend_enabled {
+            router.configure_pitch_bend_range()?;
+        }
         Ok(router)
     }
 
@@ -169,6 +183,9 @@ impl MidiRouter {
                 "Pitch Bend cents offset must be finite".into(),
             ));
         }
+        if !self.config.pitch_bend_enabled {
+            return Ok(());
+        }
         let value = cents_to_pitch_bend(cents, self.config.pitch_bend_range_semitones);
         self.send_pitch_bend_value(value)
     }
@@ -191,6 +208,9 @@ impl MidiRouter {
     }
 
     pub fn reset_pitch_bend(&mut self) -> NovoxResult<()> {
+        if !self.config.pitch_bend_enabled {
+            return Ok(());
+        }
         self.send_pitch_bend_value(8192)
     }
 
@@ -218,6 +238,13 @@ impl MidiRouter {
     fn send_pitch_bend_value(&mut self, value: u16) -> NovoxResult<()> {
         let value = value.min(16_383);
         self.send_raw(&pitch_bend_message(self.config.channel_nibble(), value))
+    }
+}
+
+impl Drop for MidiRouter {
+    fn drop(&mut self) {
+        let _ = self.all_notes_off();
+        let _ = self.reset_pitch_bend();
     }
 }
 
@@ -269,18 +296,56 @@ mod tests {
     #[test]
     fn validates_channel_and_bend_range() {
         assert!(MidiOutputConfig::default().validate().is_ok());
-        assert!(MidiOutputConfig { channel: 0, ..MidiOutputConfig::default() }.validate().is_err());
-        assert!(MidiOutputConfig { channel: 17, ..MidiOutputConfig::default() }.validate().is_err());
+        let from_app = MidiOutputConfig::from(crate::config::MidiSettings {
+            channel: 3,
+            pitch_bend_enabled: false,
+            pitch_bend_range_semitones: 5,
+        });
+        assert_eq!(from_app.channel, 3);
+        assert!(!from_app.pitch_bend_enabled);
+        assert_eq!(from_app.pitch_bend_range_semitones, 5);
+        assert!(
+            MidiOutputConfig {
+                channel: 0,
+                ..MidiOutputConfig::default()
+            }
+            .validate()
+            .is_err()
+        );
+        assert!(
+            MidiOutputConfig {
+                channel: 17,
+                ..MidiOutputConfig::default()
+            }
+            .validate()
+            .is_err()
+        );
         assert!(MidiOutputConfig {
             pitch_bend_range_semitones: 0,
             ..MidiOutputConfig::default()
-        }.validate().is_err());
+        }
+        .validate()
+        .is_err());
     }
 
     #[test]
     fn channel_is_converted_from_one_based_to_status_nibble() {
-        assert_eq!(MidiOutputConfig { channel: 1, ..MidiOutputConfig::default() }.channel_nibble(), 0);
-        assert_eq!(MidiOutputConfig { channel: 16, ..MidiOutputConfig::default() }.channel_nibble(), 15);
+        assert_eq!(
+            MidiOutputConfig {
+                channel: 1,
+                ..MidiOutputConfig::default()
+            }
+            .channel_nibble(),
+            0
+        );
+        assert_eq!(
+            MidiOutputConfig {
+                channel: 16,
+                ..MidiOutputConfig::default()
+            }
+            .channel_nibble(),
+            15
+        );
     }
 
     #[test]
