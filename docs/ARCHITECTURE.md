@@ -35,8 +35,10 @@ CPAL; runtime device availability depends on the host audio system.
 - The application worker consumes samples outside the real-time callback.
 - Queue overflow and asynchronous backend errors are counted for diagnostics.
 - Device selection is by exact device name, with system-default selection available.
-- Unsupported hardware sample formats fail with an explicit error rather than
-  silently producing corrupted audio.
+- Sample rate, channel count and callback buffer size can be requested and are checked against the device capabilities.
+- Input level monitoring exposes peak and RMS measurements on the consumer thread.
+- Queue overflow and backend stream errors are exposed through atomic diagnostic counters.
+- Unsupported hardware sample formats fail with an explicit error rather than silently producing corrupted audio.
 
 ## Engineering constraints
 
