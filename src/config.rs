@@ -1,7 +1,8 @@
 use crate::{NovoxError, NovoxResult};
+use serde::{Deserialize, Serialize};
 
 /// Versioned, hardware-independent application settings.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppConfig {
     pub schema_version: u32,
     pub audio: AudioSettings,
@@ -33,7 +34,7 @@ impl AppConfig {
 
 pub const CONFIG_SCHEMA_VERSION: u32 = 1;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AudioSettings {
     pub sample_rate_hz: u32,
     pub buffer_size_frames: u32,
@@ -71,7 +72,7 @@ impl AudioSettings {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MidiSettings {
     pub channel: u8,
     pub pitch_bend_enabled: bool,
