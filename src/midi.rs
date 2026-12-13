@@ -4,9 +4,9 @@
 //! from the real-time audio callback. The native backend is provided by midir
 //! (ALSA on Linux and WinMM on Windows).
 
-use midir::{MidiOutput, MidiOutputConnection};
 use crate::tracking::{NoteEvent, TrackingEvents};
 use crate::{NovoxError, NovoxResult};
+use midir::{MidiOutput, MidiOutputConnection};
 
 /// MIDI output port discovered from the operating system.
 #[derive(Debug, Clone, PartialEq, Eq)]
