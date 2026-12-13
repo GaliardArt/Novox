@@ -29,8 +29,10 @@ C++ implementation remains preserved on dev/C++.
 | 3 | Mono DSP, EQ, noise gate, YIN pitch detection and musical note conversion |
 | 4 | Temporal note tracking, confidence filtering, frequency smoothing, deadband, hysteresis and stable Note On/Off events |
 | 5 | Cross-platform MIDI output, Note On/Off, velocity, Pitch Bend and device routing |
-| 6 | Desktop interface, settings and presets |
+| 6 | Native desktop interface, settings, device discovery and quick profiles |
 | 7 | Integration, regression testing, packaging and NOVOX 1.0 |
+
+The Rust desktop application uses eframe/egui with a custom slate-dark theme, responsive navigation, audio/MIDI device discovery, editable stream and MIDI settings, quick profiles, and local preference persistence. The interface is introduced in Part 6; the live audio-analysis-to-MIDI runtime is connected in Part 7.
 
 The Part 4 tracking API is exposed from `novox::tracking` through `NoteTracker`, `NoteTrackerConfig`, `NoteEvent` and `TrackingEvents`. Part 5 exposes native MIDI output through `novox::midi::MidiRouter`, using ALSA on Linux and WinMM on Windows. The MIDI connection must run on a worker thread, not in the audio callback.\n\nSee docs/ARCHITECTURE.md for technical boundaries and engineering constraints.
 
