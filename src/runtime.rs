@@ -162,15 +162,46 @@ impl ActiveSession {
             MidiOutputConfig::from(config.app.midi.clone()),
         )?;
 
-        let capture = AudioCapture::start_with_options(
+        let requested_audio = AudioCaptureOptions {
+            sample_rate_hz: Some(config.app.audio.sample_rate_hz),
+            input_channels: Some(config.app.audio.input_channels),
+            buffer_size_frames: Some(config.app.audio.buffer_size_frames),
+            queue_capacity_frames: QUEUE_CAPACITY_FRAMES,
+        };
+        let capture = match AudioCapture::start_with_options(
             config.audio_device.as_deref(),
-            AudioCaptureOptions {
-                sample_rate_hz: Some(config.app.audio.sample_rate_hz),
-                input_channels: Some(config.app.audio.input_channels),
-                buffer_size_frames: Some(config.app.audio.buffer_size_frames),
-                queue_capacity_frames: QUEUE_CAPACITY_FRAMES,
-            },
-        )?;
+            requested_audio.clone(),
+        ) {
+            Ok(capture) => capture,
+            Err(requested_error) => {
+                let without_fixed_buffer = AudioCaptureOptions {
+                    buffer_size_frames: None,
+                    ..requested_audio.clone()
+                };
+                match AudioCapture::start_with_options(
+                    config.audio_device.as_deref(),
+                    without_fixed_buffer,
+                ) {
+                    Ok(capture) => capture,
+                    Err(buffer_error) => {
+                        let default_channels = AudioCaptureOptions {
+                            input_channels: None,
+                            buffer_size_frames: None,
+                            ..requested_audio
+                        };
+                        AudioCapture::start_with_options(
+                            config.audio_device.as_deref(),
+                            default_channels,
+                        )
+                        .map_err(|channel_error| {
+                            NovoxError::OperationFailed(format!(
+                                "could not open the selected audio format ({requested_error});                                  retry with the device buffer failed ({buffer_error});                                  retry with the device channel layout failed ({channel_error})"
+                            ))
+                        })?
+                    }
+                }
+            }
+        };
 
         let sample_rate_hz = capture.sample_rate_hz();
         let channels = capture.channels();
@@ -376,5 +407,47 @@ mod tests {
         assert!(!snapshot.running);
         assert_eq!(snapshot.status, "Pronto para iniciar");
         assert!(snapshot.current_note.is_none());
+    }
+
+    #[test]
+    fn synthetic_a440_reaches_stable_note_tracking() {
+        let sample_rate_hz = 48_000;
+        let frame_capacity = required_frame_capacity(sample_rate_hz, MIN_ANALYSIS_FREQUENCY_HZ);
+        let mut processor = PitchProcessor::new(PitchProcessorConfig {
+            yin: YinConfig {
+                sample_rate_hz,
+                ..YinConfig::default()
+            },
+            input_channels: 1,
+            frame_capacity,
+            ..PitchProcessorConfig::default()
+        })
+        .expect("valid synthetic pitch processor");
+        let mut tracker =
+            NoteTracker::new(NoteTrackerConfig::default()).expect("valid note tracker");
+        let mut note_on_seen = false;
+
+        for frame in 0..8 {
+            let samples: Vec<f32> = (0..frame_capacity)
+                .map(|index| {
+                    let absolute_index = frame * frame_capacity + index;
+                    let phase = std::f32::consts::TAU
+                        * 440.0
+                        * absolute_index as f32
+                        / sample_rate_hz as f32;
+                    phase.sin() * 0.4
+                })
+                .collect();
+            let estimate = processor
+                .process_interleaved(&samples)
+                .expect("synthetic audio frame should process");
+            tracker.process(estimate);
+            if tracker.active_note() == Some(69) {
+                note_on_seen = true;
+                break;
+            }
+        }
+
+        assert!(note_on_seen, "A4 should become a stable tracked note");
     }
 }

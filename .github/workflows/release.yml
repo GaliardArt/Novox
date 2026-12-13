@@ -1,13 +1,13 @@
-name: Publish Windows Release
+name: NOVOX Rust Release
 
 on:
   push:
     tags:
-      - "v*.*.*"
+      - "v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to build and publish (for example v1.0.0)
+        description: Existing Rust release tag (must match Cargo.toml, for example v0.1.0)
         required: true
         type: string
 
@@ -15,91 +15,136 @@ permissions:
   contents: write
 
 concurrency:
-  group: novox-release-${{ github.ref }}
+  group: novox-rust-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Build, test and publish Windows x64
-    runs-on: windows-latest
+  build:
+    name: Package ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64
+            os: ubuntu-latest
+            artifact: NOVOX-Linux-x64
+          - name: Windows x64
+            os: windows-latest
+            artifact: NOVOX-Windows-x64
     steps:
-      - name: Check out tagged source
+      - name: Check out tagged Rust source
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
 
-      - name: Validate release tag and project version
+      - name: Install Linux native dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libasound2-dev pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev
+
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+
+      - name: Validate tag and package version (Linux)
+        if: runner.os == 'Linux'
+        id: meta
+        shell: bash
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          tag="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          if [ -z "$version" ] || [ "$tag" != "v$version" ]; then
+            echo "Tag $tag does not match Cargo package version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Validate tag and package version (Windows)
+        if: runner.os == 'Windows'
+        id: meta-windows
         shell: pwsh
         run: |
-          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
-          if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
-            throw "Invalid release tag: $tag. Expected vMAJOR.MINOR.PATCH."
+          $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
+          $tag = "${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          if (-not $version -or $tag -ne "v$version") {
+            throw "Tag $tag does not match Cargo package version $version"
           }
-          $projectVersion = (Select-String -Path CMakeLists.txt -Pattern '^project\(NOVOX VERSION ([0-9]+\.[0-9]+\.[0-9]+)' ).Matches.Groups[1].Value
-          if (-not $projectVersion) {
-            throw "Could not read NOVOX project version from CMakeLists.txt."
-          }
-          if ($tag -ne "v$projectVersion") {
-            throw "Tag $tag does not match CMake project version $projectVersion."
-          }
-          "NOVOX_VERSION=$projectVersion" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
-      - name: Configure CMake
-        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
+      - name: Check formatting
+        run: cargo fmt --all -- --check
 
-      - name: Build Release
-        run: cmake --build build --config Release --parallel 2
+      - name: Run Clippy
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
 
-      - name: Run regression tests
-        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Run tests
+        run: cargo test --locked --all-targets
 
-      - name: Create install layout
-        run: cmake --install build --config Release --prefix dist
+      - name: Build optimized executable
+        run: cargo build --locked --release --bin novox
 
-      - name: Create portable ZIP
-        run: cpack --config build/CPackConfig.cmake -C Release -B build
-
-      - name: Verify portable ZIP exists
-        shell: pwsh
+      - name: Package Linux x64
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          NOVOX_VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          $packagePath = "build/NOVOX-$env:NOVOX_VERSION-Windows-x64.zip"
-          if (-not (Test-Path $packagePath -PathType Leaf)) {
-            Get-ChildItem build -Recurse -File | Select-Object -ExpandProperty FullName
-            throw "Expected package was not created at $packagePath."
-          }
-          Write-Host "Package ready: $packagePath"
+          mkdir -p dist/staging/NOVOX
+          cp target/release/novox dist/staging/NOVOX/novox
+          cp README.md dist/staging/NOVOX/README.md
+          cp docs/QUICKSTART.md dist/staging/NOVOX/QUICKSTART.md
+          cp docs/ARCHITECTURE.md dist/staging/NOVOX/ARCHITECTURE.md
+          cat > dist/staging/NOVOX/DEPENDENCIES.txt <<'EOF'
+          Linux x64 runtime dependencies:
+          - ALSA runtime library (alsa-lib on Fedora; libasound2 on Debian/Ubuntu)
+          - X11/Wayland and OpenGL runtime libraries supplied by the desktop environment
+          EOF
+          chmod +x dist/staging/NOVOX/novox
+          archive="NOVOX-$NOVOX_VERSION-Linux-x64.tar.gz"
+          tar -czf "dist/$archive" -C dist/staging NOVOX
+          sha256sum "dist/$archive" > "dist/$archive.sha256"
 
-      - name: Generate SHA-256 checksum
+      - name: Package Windows x64
+        if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          NOVOX_VERSION: ${{ steps.meta-windows.outputs.version }}
         run: |
-          $package = Get-ChildItem build -Filter "NOVOX-$env:NOVOX_VERSION-Windows-x64.zip" | Select-Object -First 1
-          if (-not $package) {
-            throw "Expected portable ZIP was not created."
-          }
-          $hash = (Get-FileHash $package.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $($package.Name)" | Set-Content "$($package.FullName).sha256" -Encoding ascii
+          New-Item -ItemType Directory -Force -Path dist/NOVOX | Out-Null
+          Copy-Item target/release/novox.exe dist/NOVOX/novox.exe
+          Copy-Item README.md, docs/QUICKSTART.md, docs/ARCHITECTURE.md dist/NOVOX/
+          $archive = "NOVOX-$env:NOVOX_VERSION-Windows-x64.zip"
+          Compress-Archive -Path dist/NOVOX -DestinationPath "dist/$archive" -CompressionLevel Optimal
+          $hash = (Get-FileHash "dist/$archive" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $archive" | Set-Content "dist/$archive.sha256" -Encoding ascii
 
-      - name: Upload package as workflow artifact
+      - name: Upload portable package
         uses: actions/upload-artifact@v4
         with:
-          name: NOVOX-${{ env.RELEASE_TAG }}-Windows-x64
-          path: |
-            build/NOVOX-${{ env.NOVOX_VERSION }}-Windows-x64.zip
-            build/NOVOX-${{ env.NOVOX_VERSION }}-Windows-x64.zip.sha256
+          name: ${{ matrix.artifact }}-${{ github.ref_name }}
+          path: dist/NOVOX-*
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
 
-      - name: Publish GitHub Release
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download platform packages
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish release and checksums
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          name: NOVOX ${{ env.NOVOX_VERSION }}
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          name: NOVOX ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: |
-            build/NOVOX-${{ env.NOVOX_VERSION }}-Windows-x64.zip
-            build/NOVOX-${{ env.NOVOX_VERSION }}-Windows-x64.zip.sha256
+          files: release-assets/*
