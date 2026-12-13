@@ -50,6 +50,7 @@ jobs:
         run: cargo update -p novox
 
       - name: Commit resolved Cargo lockfile
+        if: matrix.name == 'Linux x64'
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
