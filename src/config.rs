@@ -115,22 +115,34 @@ mod tests {
 
     #[test]
     fn rejects_invalid_midi_channel() {
-        let mut config = AppConfig::default();
-        config.midi.channel = 17;
+        let config = AppConfig {
+            midi: MidiSettings {
+                channel: 17,
+                ..MidiSettings::default()
+            },
+            ..AppConfig::default()
+        };
         assert!(config.validate().is_err());
     }
 
     #[test]
     fn rejects_zero_audio_buffer() {
-        let mut config = AppConfig::default();
-        config.audio.buffer_size_frames = 0;
+        let config = AppConfig {
+            audio: AudioSettings {
+                buffer_size_frames: 0,
+                ..AudioSettings::default()
+            },
+            ..AppConfig::default()
+        };
         assert!(config.validate().is_err());
     }
 
     #[test]
     fn rejects_unknown_schema_version() {
-        let mut config = AppConfig::default();
-        config.schema_version = 99;
+        let config = AppConfig {
+            schema_version: 99,
+            ..AppConfig::default()
+        };
         assert!(config.validate().is_err());
     }
 }
