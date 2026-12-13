@@ -147,6 +147,11 @@ impl MidiRouter {
     pub fn send_note_on(&mut self, note: u8, velocity: u8) -> NovoxResult<()> {
         validate_data_byte(note, "MIDI note")?;
         validate_data_byte(velocity, "MIDI velocity")?;
+        if velocity == 0 {
+            return Err(NovoxError::InvalidConfiguration(
+                "MIDI Note On velocity must be greater than zero".into(),
+            ));
+        }
         self.send_raw(&note_on_message(self.config.channel_nibble(), note, velocity))
     }
 
@@ -165,9 +170,7 @@ impl MidiRouter {
                 NoteEvent::NoteOn {
                     note, confidence, ..
                 } => {
-                    let velocity = (confidence.clamp(0.0, 1.0) * 126.0)
-                        .round()
-                        .clamp(1.0, 127.0) as u8;
+                    let velocity = confidence_to_velocity(confidence);
                     self.send_note_on(note, velocity)?;
                 }
                 NoteEvent::NoteOff { note } => self.send_note_off(note)?,
@@ -202,8 +205,7 @@ impl MidiRouter {
                 "Pitch Bend frequency must be finite and greater than zero".into(),
             ));
         }
-        let reference_hz = 440.0 * 2.0_f32.powf((f32::from(reference_note) - 69.0) / 12.0);
-        let cents = 1200.0 * (frequency_hz / reference_hz).log2();
+        let cents = frequency_offset_cents(frequency_hz, reference_note)?;
         self.send_pitch_bend_cents(cents)
     }
 
@@ -246,6 +248,23 @@ impl Drop for MidiRouter {
         let _ = self.all_notes_off();
         let _ = self.reset_pitch_bend();
     }
+}
+
+fn confidence_to_velocity(confidence: f32) -> u8 {
+    (confidence.clamp(0.0, 1.0) * 126.0)
+        .round()
+        .clamp(1.0, 127.0) as u8
+}
+
+fn frequency_offset_cents(frequency_hz: f32, reference_note: u8) -> NovoxResult<f32> {
+    validate_data_byte(reference_note, "reference MIDI note")?;
+    if !frequency_hz.is_finite() || frequency_hz <= 0.0 {
+        return Err(NovoxError::InvalidConfiguration(
+            "Pitch Bend frequency must be finite and greater than zero".into(),
+        ));
+    }
+    let reference_hz = 440.0 * 2.0_f32.powf((f32::from(reference_note) - 69.0) / 12.0);
+    Ok(1200.0 * (frequency_hz / reference_hz).log2())
 }
 
 fn note_on_message(channel_nibble: u8, note: u8, velocity: u8) -> [u8; 3] {
@@ -357,6 +376,22 @@ mod tests {
     }
 
     #[test]
+    fn tracker_confidence_maps_to_valid_note_velocity() {
+        assert_eq!(confidence_to_velocity(0.0), 1);
+        assert_eq!(confidence_to_velocity(0.65), 82);
+        assert_eq!(confidence_to_velocity(1.0), 126);
+        assert_eq!(confidence_to_velocity(2.0), 126);
+    }
+
+    #[test]
+    fn frequency_offset_is_measured_against_reference_note() {
+        assert!(frequency_offset_cents(440.0, 69).unwrap().abs() < 0.001);
+        assert!((frequency_offset_cents(442.0, 69).unwrap() - 7.85).abs() < 0.1);
+        assert!(frequency_offset_cents(0.0, 69).is_err());
+        assert!(frequency_offset_cents(440.0, 128).is_err());
+    }
+
+    #[test]
     fn pitch_bend_center_and_extremes_are_correct() {
         assert_eq!(cents_to_pitch_bend(0.0, 2), 8192);
         assert_eq!(cents_to_pitch_bend(200.0, 2), 16_383);
@@ -387,5 +422,7 @@ mod tests {
     fn rejects_invalid_data_bytes() {
         assert!(validate_data_byte(128, "note").is_err());
         assert!(validate_data_byte(127, "note").is_ok());
+        assert!(validate_data_byte(0, "note").is_ok());
+        assert_eq!(confidence_to_velocity(f32::NAN), 1);
     }
 }
