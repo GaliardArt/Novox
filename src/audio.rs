@@ -14,7 +14,7 @@ use cpal::{
 };
 use ringbuf::{
     HeapCons, HeapProd, HeapRb,
-    traits::{Consumer, Producer, Split},
+    traits::Split,
 };
 
 use crate::{NovoxError, NovoxResult};
@@ -184,7 +184,7 @@ impl AudioCapture {
     pub fn read_samples(&mut self, output: &mut [f32]) -> usize {
         let mut read = 0;
         while read < output.len() {
-            match self.consumer.pop() {
+            match self.consumer.try_pop() {
                 Some(sample) => {
                     output[read] = sample;
                     read += 1;
@@ -235,7 +235,7 @@ where
             config,
             move |input, _| {
                 for sample in input {
-                    if producer.push(sample.to_sample::<f32>()).is_err() {
+                    if producer.try_push(sample.to_sample::<f32>()).is_err() {
                         dropped_samples.fetch_add(1, Ordering::Relaxed);
                     }
                 }
