@@ -4,6 +4,7 @@
 //! allocated at construction so processing a frame does not allocate memory.
 
 use crate::{NovoxError, NovoxResult};
+use crate::dsp::{Biquad, NoiseGate, NoiseGateConfig, downmix_interleaved};
 
 const NOTE_NAMES: [&str; 12] = [
     "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
@@ -238,6 +239,131 @@ impl YinEstimator {
     }
 }
 
+
+/// Complete worker-thread analysis configuration, connecting input cleanup to YIN.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PitchProcessorConfig {
+    pub yin: YinConfig,
+    pub input_channels: u16,
+    pub frame_capacity: usize,
+    pub high_pass_hz: f32,
+    pub eq_center_hz: f32,
+    pub eq_q: f32,
+    pub eq_gain_db: f32,
+    pub noise_gate: NoiseGateConfig,
+}
+
+impl Default for PitchProcessorConfig {
+    fn default() -> Self {
+        Self {
+            yin: YinConfig::default(),
+            input_channels: 1,
+            frame_capacity: 4_096,
+            high_pass_hz: 40.0,
+            eq_center_hz: 1_000.0,
+            eq_q: std::f32::consts::FRAC_1_SQRT_2,
+            eq_gain_db: 0.0,
+            noise_gate: NoiseGateConfig::default(),
+        }
+    }
+}
+
+/// Integrated, allocation-free-per-frame mono DSP and pitch-analysis pipeline.
+///
+/// Feed interleaved samples from AudioCapture on a worker thread. The pipeline
+/// downmixes, gates, filters and estimates pitch in that order. It must never
+/// be called from the CPAL real-time callback.
+pub struct PitchProcessor {
+    config: PitchProcessorConfig,
+    mono_buffer: Vec<f32>,
+    noise_gate: NoiseGate,
+    high_pass: Biquad,
+    equalizer: Biquad,
+    estimator: YinEstimator,
+}
+
+impl PitchProcessor {
+    pub fn new(config: PitchProcessorConfig) -> NovoxResult<Self> {
+        config.yin.validate()?;
+        if config.input_channels == 0 {
+            return Err(NovoxError::InvalidConfiguration(
+                "pitch processor requires at least one input channel".into(),
+            ));
+        }
+        let required_capacity = ((config.yin.sample_rate_hz as f32
+            / config.yin.min_frequency_hz)
+            .ceil() as usize)
+            * 2
+            + 1;
+        if config.frame_capacity < required_capacity {
+            return Err(NovoxError::InvalidConfiguration(format!(
+                "pitch processor frame capacity must be at least {required_capacity} samples"
+            )));
+        }
+
+        let noise_gate = NoiseGate::new(config.noise_gate, config.yin.sample_rate_hz)?;
+        let high_pass = Biquad::high_pass(
+            config.yin.sample_rate_hz,
+            config.high_pass_hz,
+            std::f32::consts::FRAC_1_SQRT_2,
+        )?;
+        let equalizer = Biquad::peaking_eq(
+            config.yin.sample_rate_hz,
+            config.eq_center_hz,
+            config.eq_q,
+            config.eq_gain_db,
+        )?;
+        let estimator = YinEstimator::new(config.yin)?;
+
+        Ok(Self {
+            config,
+            mono_buffer: vec![0.0; config.frame_capacity],
+            noise_gate,
+            high_pass,
+            equalizer,
+            estimator,
+        })
+    }
+
+    /// Process one interleaved input frame and return its detected pitch, if any.
+    pub fn process_interleaved(
+        &mut self,
+        interleaved_samples: &[f32],
+    ) -> NovoxResult<Option<PitchEstimate>> {
+        let frames = interleaved_samples.len() / usize::from(self.config.input_channels);
+        if frames > self.mono_buffer.len() {
+            return Err(NovoxError::InvalidConfiguration(
+                "audio frame exceeds the configured pitch processor capacity".into(),
+            ));
+        }
+
+        let written = downmix_interleaved(
+            interleaved_samples,
+            self.config.input_channels,
+            &mut self.mono_buffer,
+        )?;
+        if written == 0 {
+            return Ok(None);
+        }
+
+        let mono = &mut self.mono_buffer[..written];
+        self.noise_gate.process_block(mono);
+        self.high_pass.process_block(mono);
+        self.equalizer.process_block(mono);
+        Ok(self.estimator.estimate(mono))
+    }
+
+    pub fn reset(&mut self) {
+        self.noise_gate.reset();
+        self.high_pass.reset();
+        self.equalizer.reset();
+    }
+
+    pub fn config(&self) -> PitchProcessorConfig {
+        self.config
+    }
+}
+
 fn finite_sample(sample: f32) -> f32 {
     if sample.is_finite() { sample } else { 0.0 }
 }
@@ -269,6 +395,35 @@ mod tests {
                     * 0.7
             })
             .collect()
+    }
+
+
+    #[test]
+    fn integrated_processor_detects_tone_from_stereo_input() {
+        let config = PitchProcessorConfig {
+            input_channels: 2,
+            ..PitchProcessorConfig::default()
+        };
+        let mut processor = PitchProcessor::new(config).unwrap();
+        let mono = sine_wave(440.0, 48_000, 4096);
+        let mut stereo = Vec::with_capacity(mono.len() * 2);
+        for sample in mono {
+            stereo.extend_from_slice(&[sample, sample]);
+        }
+        let estimate = processor.process_interleaved(&stereo).unwrap().unwrap();
+        assert!((estimate.frequency_hz - 440.0).abs() < 1.0);
+        assert_eq!(estimate.pitch.midi_note, 69);
+    }
+
+    #[test]
+    fn processor_rejects_frames_larger_than_preallocated_capacity() {
+        let config = PitchProcessorConfig {
+            frame_capacity: 4096,
+            ..PitchProcessorConfig::default()
+        };
+        let mut processor = PitchProcessor::new(config).unwrap();
+        let oversized = vec![0.0; 8192];
+        assert!(processor.process_interleaved(&oversized).is_err());
     }
 
     #[test]
