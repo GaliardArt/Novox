@@ -13,10 +13,10 @@ reference implementation. All Rust development takes place on dev/Rust.
 | app | Application lifecycle and orchestration | 6 |
 | audio | Cross-platform device discovery, capture and real-time transport | 2 |
 | config | Validated, versioned application settings | 1 |
-| dsp | EQ, gating and noise-reduction primitives | 3 |
+| dsp | Mono downmix, biquad EQ filters and noise gate | 3 |
 | error | Shared error model | 1 |
 | midi | Cross-platform MIDI output, channel and Pitch Bend | 5 |
-| pitch | Fundamental-frequency estimation and note conversion | 3 |
+| pitch | YIN fundamental-frequency estimation and MIDI note conversion | 3 |
 | presets | Local preset persistence and migration | 6 |
 | tracking | Note transitions, hysteresis and stabilization | 4 |
 
@@ -39,6 +39,15 @@ CPAL; runtime device availability depends on the host audio system.
 - Input level monitoring exposes peak and RMS measurements on the consumer thread.
 - Queue overflow and backend stream errors are exposed through atomic diagnostic counters.
 - Unsupported hardware sample formats fail with an explicit error rather than silently producing corrupted audio.
+
+## DSP and pitch detection
+
+- Convert interleaved input to mono on the worker thread before analysis.
+- YIN estimates monophonic fundamental frequency with configurable frequency bounds, confidence and silence rejection.
+- Frequency estimates are mapped to equal-tempered MIDI note numbers, note names, octaves and cents offsets.
+- Biquad low-pass, high-pass and peaking EQ filters are stateful and allocation-free while processing blocks.
+- The noise gate uses a smoothed level detector, hysteresis and attack/release timing to attenuate low-level background noise without hard switching.
+- DSP scratch storage is allocated before frame processing; these algorithms do not run in the real-time audio callback.
 
 ## Engineering constraints
 
