@@ -247,52 +247,100 @@ impl NovoxApp {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     Self::status_dot(
                         ui,
-                        if snapshot.running { GREEN } else { MUTED },
-                        if snapshot.running { "Motor ativo" } else { "Motor parado" },
+                        if snapshot.running {
+                            GREEN
+                        } else {
+                            MUTED
+                        },
+                        if snapshot.running {
+                            "Motor ativo"
+                        } else {
+                            "Motor parado"
+                        },
                     );
                 });
             });
             ui.add_space(14.0);
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("NOTA DETECTADA").size(10.0).strong().color(MUTED));
+                    ui.label(
+                        RichText::new("NOTA DETECTADA")
+                            .size(10.0)
+                            .strong()
+                            .color(MUTED),
+                    );
                     ui.add_space(4.0);
                     ui.label(
                         RichText::new(snapshot.current_note.as_deref().unwrap_or("—"))
                             .size(36.0)
                             .strong()
-                            .color(if snapshot.current_note.is_some() { ACCENT } else { TEXT }),
+                            .color(if snapshot.current_note.is_some() {
+                                ACCENT
+                            } else {
+                                TEXT
+                            }),
                     );
                     ui.label(
-                        RichText::new(snapshot.frequency_hz.map(|value| format!("{value:.1} Hz")).unwrap_or_else(|| "Aguardando sinal".into()))
-                            .size(12.0)
-                            .monospace()
-                            .color(BODY),
+                        RichText::new(
+                            snapshot
+                                .frequency_hz
+                                .map(|value| format!("{value:.1} Hz"))
+                                .unwrap_or_else(|| "Aguardando sinal".into()),
+                        )
+                        .size(12.0)
+                        .monospace()
+                        .color(BODY),
                     );
                 });
                 ui.add_space(36.0);
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("NÍVEL DE ENTRADA").size(10.0).strong().color(MUTED));
+                    ui.label(
+                        RichText::new("NÍVEL DE ENTRADA")
+                            .size(10.0)
+                            .strong()
+                            .color(MUTED),
+                    );
                     ui.add_space(8.0);
                     ui.label(RichText::new("RMS").size(10.0).color(MUTED));
-                    ui.add(egui::ProgressBar::new(snapshot.rms.clamp(0.0, 1.0)).desired_width(180.0).show_percentage());
+                    ui.add(
+                        egui::ProgressBar::new(snapshot.rms.clamp(0.0, 1.0))
+                            .desired_width(180.0)
+                            .show_percentage(),
+                    );
                     ui.add_space(6.0);
                     ui.label(RichText::new("Pico").size(10.0).color(MUTED));
-                    ui.add(egui::ProgressBar::new(snapshot.peak.clamp(0.0, 1.0)).desired_width(180.0).show_percentage());
+                    ui.add(
+                        egui::ProgressBar::new(snapshot.peak.clamp(0.0, 1.0))
+                            .desired_width(180.0)
+                            .show_percentage(),
+                    );
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if snapshot.running {
-                        if ui.add_sized([112.0, 40.0], egui::Button::new("■  Parar")).clicked() {
+                        if ui
+                            .add_sized([112.0, 40.0], egui::Button::new("■  Parar"))
+                            .clicked()
+                        {
                             stop_requested = true;
                         }
-                    } else if ui.add_enabled(self.selected_midi.is_some(), egui::Button::new("▶  Iniciar").fill(ACCENT)).clicked() {
+                    } else if ui
+                        .add_enabled(
+                            self.selected_midi.is_some(),
+                            egui::Button::new("▶  Iniciar").fill(ACCENT),
+                        )
+                        .clicked()
+                    {
                         start_requested = true;
                     }
                 });
             });
             ui.add_space(14.0);
             ui.horizontal_wrapped(|ui| {
-                Self::status_dot(ui, if snapshot.running { GREEN } else { MUTED }, &snapshot.status);
+                Self::status_dot(
+                    ui,
+                    if snapshot.running { GREEN } else { MUTED },
+                    &snapshot.status,
+                );
                 if let Some(device) = snapshot.audio_device.as_deref() {
                     ui.add_space(12.0);
                     Self::status_dot(ui, GREEN, device);
@@ -316,7 +364,11 @@ impl NovoxApp {
             );
             if !snapshot.running && self.selected_midi.is_none() {
                 ui.add_space(6.0);
-                ui.label(RichText::new("Selecione uma saída MIDI antes de iniciar.").size(11.0).color(MUTED));
+                ui.label(
+                    RichText::new("Selecione uma saída MIDI antes de iniciar.")
+                        .size(11.0)
+                        .color(MUTED),
+                );
             }
         });
         if start_requested {
