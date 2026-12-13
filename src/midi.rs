@@ -199,12 +199,6 @@ impl MidiRouter {
         frequency_hz: f32,
         reference_note: u8,
     ) -> NovoxResult<()> {
-        validate_data_byte(reference_note, "reference MIDI note")?;
-        if !frequency_hz.is_finite() || frequency_hz <= 0.0 {
-            return Err(NovoxError::InvalidConfiguration(
-                "Pitch Bend frequency must be finite and greater than zero".into(),
-            ));
-        }
         let cents = frequency_offset_cents(frequency_hz, reference_note)?;
         self.send_pitch_bend_cents(cents)
     }
@@ -251,9 +245,12 @@ impl Drop for MidiRouter {
 }
 
 fn confidence_to_velocity(confidence: f32) -> u8 {
-    (confidence.clamp(0.0, 1.0) * 126.0)
-        .round()
-        .clamp(1.0, 127.0) as u8
+    let confidence = if confidence.is_finite() {
+        confidence.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    (confidence * 126.0).round().clamp(1.0, 127.0) as u8
 }
 
 fn frequency_offset_cents(frequency_hz: f32, reference_note: u8) -> NovoxResult<f32> {
