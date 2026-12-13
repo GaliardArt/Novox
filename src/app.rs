@@ -1,11 +1,10 @@
-use eframe::egui::{
-    self, Align, Color32, FontId, Frame, Layout, Margin, RichText, Sense, Stroke,
-    Vec2,
-};
 use crate::{
     audio::{self, AudioDeviceInfo},
     config::AppConfig,
     midi::{MidiPortInfo, MidiRouter},
+};
+use eframe::egui::{
+    self, Align, Color32, FontId, Frame, Layout, Margin, RichText, Sense, Stroke, Vec2,
 };
 
 const BG: Color32 = Color32::from_rgb(11, 13, 17);
@@ -41,12 +40,15 @@ pub struct NovoxApp {
 impl NovoxApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         apply_theme(&cc.egui_ctx);
-        let config = cc.storage
+        let config = cc
+            .storage
             .and_then(|storage| eframe::get_value(storage, "novox.config"))
             .unwrap_or_default();
-        let selected_audio = cc.storage
+        let selected_audio = cc
+            .storage
             .and_then(|storage| eframe::get_value(storage, "novox.audio_device"));
-        let selected_midi = cc.storage
+        let selected_midi = cc
+            .storage
             .and_then(|storage| eframe::get_value(storage, "novox.midi_device"));
         let mut app = Self {
             config,
@@ -72,12 +74,17 @@ impl NovoxApp {
             Ok(devices) => self.midi_devices = devices,
             Err(error) => self.last_error = Some(error.to_string()),
         }
-        if self.selected_audio.as_ref().is_some_and(|name| {
-            !self.audio_devices.iter().any(|device| &device.name == name)
-        }) {
+        if self
+            .selected_audio
+            .as_ref()
+            .is_some_and(|name| !self.audio_devices.iter().any(|device| &device.name == name))
+        {
             self.selected_audio = None;
         }
-        if self.selected_midi.is_some_and(|index| index >= self.midi_devices.len()) {
+        if self
+            .selected_midi
+            .is_some_and(|index| index >= self.midi_devices.len())
+        {
             self.selected_midi = None;
         }
         self.device_message = format!(
@@ -88,7 +95,11 @@ impl NovoxApp {
     }
 
     fn nav_button(ui: &mut egui::Ui, selected: bool, icon: &str, label: &str) -> bool {
-        let fill = if selected { ELEVATED } else { Color32::TRANSPARENT };
+        let fill = if selected {
+            ELEVATED
+        } else {
+            Color32::TRANSPARENT
+        };
         let color = if selected { TEXT } else { MUTED };
         let response = ui.add_sized(
             Vec2::new(ui.available_width(), 42.0),
@@ -98,14 +109,23 @@ impl NovoxApp {
                     .color(color),
             )
             .fill(fill)
-            .stroke(if selected { Stroke::new(1.0, BORDER) } else { Stroke::NONE })
+            .stroke(if selected {
+                Stroke::new(1.0, BORDER)
+            } else {
+                Stroke::NONE
+            })
             .corner_radius(10.0),
         );
         response.clicked()
     }
 
     fn section_title(ui: &mut egui::Ui, eyebrow: &str, title: &str, subtitle: &str) {
-        ui.label(RichText::new(eyebrow.to_uppercase()).size(10.0).strong().color(ACCENT));
+        ui.label(
+            RichText::new(eyebrow.to_uppercase())
+                .size(10.0)
+                .strong()
+                .color(ACCENT),
+        );
         ui.add_space(5.0);
         ui.label(RichText::new(title).size(26.0).strong().color(TEXT));
         ui.add_space(4.0);
@@ -140,41 +160,91 @@ impl NovoxApp {
         );
         ui.columns(2, |columns| {
             Self::panel(&mut columns[0], |ui| {
-                ui.label(RichText::new("ENTRADA DE ÁUDIO").size(10.0).strong().color(MUTED));
+                ui.label(
+                    RichText::new("ENTRADA DE ÁUDIO")
+                        .size(10.0)
+                        .strong()
+                        .color(MUTED),
+                );
                 ui.add_space(12.0);
                 ui.label(RichText::new("Microfone").size(20.0).strong().color(TEXT));
                 ui.add_space(6.0);
-                let name = self.selected_audio.as_deref().unwrap_or("Dispositivo padrão do sistema");
+                let name = self
+                    .selected_audio
+                    .as_deref()
+                    .unwrap_or("Dispositivo padrão do sistema");
                 ui.label(RichText::new(name).size(12.0).color(BODY));
                 ui.add_space(14.0);
-                Self::status_dot(ui, if self.audio_devices.is_empty() { MUTED } else { GREEN },
-                    if self.audio_devices.is_empty() { "Nenhum dispositivo listado" } else { "Dispositivo disponível" });
+                Self::status_dot(
+                    ui,
+                    if self.audio_devices.is_empty() {
+                        MUTED
+                    } else {
+                        GREEN
+                    },
+                    if self.audio_devices.is_empty() {
+                        "Nenhum dispositivo listado"
+                    } else {
+                        "Dispositivo disponível"
+                    },
+                );
                 ui.add_space(12.0);
-                if ui.button("Configurar áudio  →").clicked() { self.page = Page::Audio; }
+                if ui.button("Configurar áudio  →").clicked() {
+                    self.page = Page::Audio;
+                }
             });
             Self::panel(&mut columns[1], |ui| {
                 ui.label(RichText::new("SAÍDA MIDI").size(10.0).strong().color(MUTED));
                 ui.add_space(12.0);
-                ui.label(RichText::new("Instrumento virtual").size(20.0).strong().color(TEXT));
+                ui.label(
+                    RichText::new("Instrumento virtual")
+                        .size(20.0)
+                        .strong()
+                        .color(TEXT),
+                );
                 ui.add_space(6.0);
-                let name = self.selected_midi
+                let name = self
+                    .selected_midi
                     .and_then(|index| self.midi_devices.get(index))
                     .map(|port| port.name.as_str())
                     .unwrap_or("Nenhuma saída selecionada");
                 ui.label(RichText::new(name).size(12.0).color(BODY));
                 ui.add_space(14.0);
-                Self::status_dot(ui, if self.midi_devices.is_empty() { MUTED } else { GREEN },
-                    if self.midi_devices.is_empty() { "Nenhuma porta MIDI listada" } else { "Porta MIDI disponível" });
+                Self::status_dot(
+                    ui,
+                    if self.midi_devices.is_empty() {
+                        MUTED
+                    } else {
+                        GREEN
+                    },
+                    if self.midi_devices.is_empty() {
+                        "Nenhuma porta MIDI listada"
+                    } else {
+                        "Porta MIDI disponível"
+                    },
+                );
                 ui.add_space(12.0);
-                if ui.button("Configurar MIDI  →").clicked() { self.page = Page::Midi; }
+                if ui.button("Configurar MIDI  →").clicked() {
+                    self.page = Page::Midi;
+                }
             });
         });
         ui.add_space(14.0);
         Self::panel(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("ESTADO DO SISTEMA").size(10.0).strong().color(MUTED));
+                ui.label(
+                    RichText::new("ESTADO DO SISTEMA")
+                        .size(10.0)
+                        .strong()
+                        .color(MUTED),
+                );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(RichText::new("PARTE 6 · INTERFACE").size(10.0).strong().color(ACCENT));
+                    ui.label(
+                        RichText::new("PARTE 6 · INTERFACE")
+                            .size(10.0)
+                            .strong()
+                            .color(ACCENT),
+                    );
                 });
             });
             ui.add_space(14.0);
@@ -192,29 +262,59 @@ impl NovoxApp {
         ui.horizontal(|ui| {
             ui.label(RichText::new(&self.device_message).size(11.0).color(MUTED));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui.button("↻  Atualizar dispositivos").clicked() { self.refresh_devices(); }
+                if ui.button("↻  Atualizar dispositivos").clicked() {
+                    self.refresh_devices();
+                }
             });
         });
     }
 
     fn audio_page(&mut self, ui: &mut egui::Ui) {
-        Self::section_title(ui, "PREFERÊNCIAS", "Áudio", "Escolha a entrada e ajuste os parâmetros da captura.");
+        Self::section_title(
+            ui,
+            "PREFERÊNCIAS",
+            "Áudio",
+            "Escolha a entrada e ajuste os parâmetros da captura.",
+        );
         Self::panel(ui, |ui| {
-            ui.label(RichText::new("DISPOSITIVO DE ENTRADA").size(10.0).strong().color(MUTED));
+            ui.label(
+                RichText::new("DISPOSITIVO DE ENTRADA")
+                    .size(10.0)
+                    .strong()
+                    .color(MUTED),
+            );
             ui.add_space(8.0);
             egui::ComboBox::from_id_salt("audio_device")
                 .width(ui.available_width())
-                .selected_text(self.selected_audio.as_deref().unwrap_or("Padrão do sistema"))
+                .selected_text(
+                    self.selected_audio
+                        .as_deref()
+                        .unwrap_or("Padrão do sistema"),
+                )
                 .show_ui(ui, |ui| {
                     ui.selectable_value(&mut self.selected_audio, None, "Padrão do sistema");
                     for device in &self.audio_devices {
-                        ui.selectable_value(&mut self.selected_audio, Some(device.name.clone()), &device.name);
+                        ui.selectable_value(
+                            &mut self.selected_audio,
+                            Some(device.name.clone()),
+                            &device.name,
+                        );
                     }
                 });
-            if let Some(device) = self.selected_audio.as_ref()
-                .and_then(|name| self.audio_devices.iter().find(|device| &device.name == name)) {
+            if let Some(device) = self.selected_audio.as_ref().and_then(|name| {
+                self.audio_devices
+                    .iter()
+                    .find(|device| &device.name == name)
+            }) {
                 ui.add_space(8.0);
-                ui.label(RichText::new(format!("{} canais · {} Hz · {}", device.channels, device.sample_rate_hz, device.sample_format)).size(11.0).color(MUTED));
+                ui.label(
+                    RichText::new(format!(
+                        "{} canais · {} Hz · {}",
+                        device.channels, device.sample_rate_hz, device.sample_format
+                    ))
+                    .size(11.0)
+                    .color(MUTED),
+                );
             }
             ui.add_space(18.0);
             ui.separator();
@@ -222,42 +322,90 @@ impl NovoxApp {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Taxa de amostragem").color(BODY));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(RichText::new(format!("{} kHz", self.config.audio.sample_rate_hz / 1000)).monospace().color(TEXT));
+                    ui.label(
+                        RichText::new(format!("{} kHz", self.config.audio.sample_rate_hz / 1000))
+                            .monospace()
+                            .color(TEXT),
+                    );
                 });
             });
-            ui.add(egui::Slider::new(&mut self.config.audio.sample_rate_hz, 8_000..=192_000).step_by(1_000.0).suffix(" Hz"));
+            ui.add(
+                egui::Slider::new(&mut self.config.audio.sample_rate_hz, 8_000..=192_000)
+                    .step_by(1_000.0)
+                    .suffix(" Hz"),
+            );
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Buffer de áudio").color(BODY));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(RichText::new(format!("{} frames", self.config.audio.buffer_size_frames)).monospace().color(TEXT));
+                    ui.label(
+                        RichText::new(format!("{} frames", self.config.audio.buffer_size_frames))
+                            .monospace()
+                            .color(TEXT),
+                    );
                 });
             });
-            ui.add(egui::Slider::new(&mut self.config.audio.buffer_size_frames, 64..=2048).step_by(64.0));
+            ui.add(
+                egui::Slider::new(&mut self.config.audio.buffer_size_frames, 64..=2048)
+                    .step_by(64.0),
+            );
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Canais de entrada").color(BODY));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(RichText::new(self.config.audio.input_channels.to_string()).monospace().color(TEXT));
+                    ui.label(
+                        RichText::new(self.config.audio.input_channels.to_string())
+                            .monospace()
+                            .color(TEXT),
+                    );
                 });
             });
-            ui.add(egui::Slider::new(&mut self.config.audio.input_channels, 1..=8));
+            ui.add(egui::Slider::new(
+                &mut self.config.audio.input_channels,
+                1..=8,
+            ));
             ui.add_space(12.0);
-            ui.label(RichText::new("Buffers menores reduzem a latência, mas exigem mais do processador.").size(11.0).color(MUTED));
+            ui.label(
+                RichText::new(
+                    "Buffers menores reduzem a latência, mas exigem mais do processador.",
+                )
+                .size(11.0)
+                .color(MUTED),
+            );
         });
         ui.add_space(12.0);
         ui.horizontal(|ui| {
-            if ui.button("↻  Atualizar dispositivos").clicked() { self.refresh_devices(); }
-            ui.label(RichText::new(format!("{} entrada(s) encontrada(s)", self.audio_devices.len())).size(11.0).color(MUTED));
+            if ui.button("↻  Atualizar dispositivos").clicked() {
+                self.refresh_devices();
+            }
+            ui.label(
+                RichText::new(format!(
+                    "{} entrada(s) encontrada(s)",
+                    self.audio_devices.len()
+                ))
+                .size(11.0)
+                .color(MUTED),
+            );
         });
     }
 
     fn midi_page(&mut self, ui: &mut egui::Ui) {
-        Self::section_title(ui, "PREFERÊNCIAS", "MIDI", "Configure o destino e a resposta expressiva do instrumento.");
+        Self::section_title(
+            ui,
+            "PREFERÊNCIAS",
+            "MIDI",
+            "Configure o destino e a resposta expressiva do instrumento.",
+        );
         Self::panel(ui, |ui| {
-            ui.label(RichText::new("PORTA DE SAÍDA").size(10.0).strong().color(MUTED));
+            ui.label(
+                RichText::new("PORTA DE SAÍDA")
+                    .size(10.0)
+                    .strong()
+                    .color(MUTED),
+            );
             ui.add_space(8.0);
-            let selected_label = self.selected_midi
+            let selected_label = self
+                .selected_midi
                 .and_then(|index| self.midi_devices.get(index))
                 .map(|port| port.name.as_str())
                 .unwrap_or("Selecione uma saída MIDI");
@@ -276,38 +424,87 @@ impl NovoxApp {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Canal MIDI").color(BODY));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(RichText::new(self.config.midi.channel.to_string()).monospace().color(TEXT));
+                    ui.label(
+                        RichText::new(self.config.midi.channel.to_string())
+                            .monospace()
+                            .color(TEXT),
+                    );
                 });
             });
             ui.add(egui::Slider::new(&mut self.config.midi.channel, 1..=16));
             ui.add_space(12.0);
-            ui.checkbox(&mut self.config.midi.pitch_bend_enabled, RichText::new("Ativar Pitch Bend").color(BODY));
+            ui.checkbox(
+                &mut self.config.midi.pitch_bend_enabled,
+                RichText::new("Ativar Pitch Bend").color(BODY),
+            );
             ui.add_space(8.0);
             ui.add_enabled_ui(self.config.midi.pitch_bend_enabled, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Faixa do Pitch Bend").color(BODY));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.label(RichText::new(format!("±{} semitons", self.config.midi.pitch_bend_range_semitones)).monospace().color(TEXT));
+                        ui.label(
+                            RichText::new(format!(
+                                "±{} semitons",
+                                self.config.midi.pitch_bend_range_semitones
+                            ))
+                            .monospace()
+                            .color(TEXT),
+                        );
                     });
                 });
-                ui.add(egui::Slider::new(&mut self.config.midi.pitch_bend_range_semitones, 1..=12));
+                ui.add(egui::Slider::new(
+                    &mut self.config.midi.pitch_bend_range_semitones,
+                    1..=12,
+                ));
             });
             ui.add_space(12.0);
             ui.label(RichText::new("A mesma faixa deve estar configurada no instrumento virtual ou sintetizador de destino.").size(11.0).color(MUTED));
         });
         ui.add_space(12.0);
         ui.horizontal(|ui| {
-            if ui.button("↻  Atualizar portas").clicked() { self.refresh_devices(); }
-            ui.label(RichText::new(format!("{} saída(s) encontrada(s)", self.midi_devices.len())).size(11.0).color(MUTED));
+            if ui.button("↻  Atualizar portas").clicked() {
+                self.refresh_devices();
+            }
+            ui.label(
+                RichText::new(format!(
+                    "{} saída(s) encontrada(s)",
+                    self.midi_devices.len()
+                ))
+                .size(11.0)
+                .color(MUTED),
+            );
         });
     }
 
     fn profiles_page(&mut self, ui: &mut egui::Ui) {
-        Self::section_title(ui, "CONFIGURAÇÃO RÁPIDA", "Perfis", "Ponto de partida para diferentes fluxos de trabalho.");
+        Self::section_title(
+            ui,
+            "CONFIGURAÇÃO RÁPIDA",
+            "Perfis",
+            "Ponto de partida para diferentes fluxos de trabalho.",
+        );
         let profiles = [
-            ("Estúdio", "Qualidade e estabilidade para gravação.", 48_000, 256, 2),
-            ("Baixa latência", "Resposta rápida para tocar ao vivo.", 48_000, 128, 2),
-            ("Compatibilidade", "Configuração conservadora para sistemas variados.", 44_100, 512, 2),
+            (
+                "Estúdio",
+                "Qualidade e estabilidade para gravação.",
+                48_000,
+                256,
+                2,
+            ),
+            (
+                "Baixa latência",
+                "Resposta rápida para tocar ao vivo.",
+                48_000,
+                128,
+                2,
+            ),
+            (
+                "Compatibilidade",
+                "Configuração conservadora para sistemas variados.",
+                44_100,
+                512,
+                2,
+            ),
         ];
         for (name, description, rate, buffer, bend) in profiles {
             Self::panel(ui, |ui| {
@@ -316,7 +513,17 @@ impl NovoxApp {
                         ui.label(RichText::new(name).size(16.0).strong().color(TEXT));
                         ui.label(RichText::new(description).size(11.0).color(MUTED));
                         ui.add_space(6.0);
-                        ui.label(RichText::new(format!("{} kHz  ·  {} frames  ·  Pitch Bend ±{} st", rate / 1000, buffer, bend)).size(11.0).monospace().color(BODY));
+                        ui.label(
+                            RichText::new(format!(
+                                "{} kHz  ·  {} frames  ·  Pitch Bend ±{} st",
+                                rate / 1000,
+                                buffer,
+                                bend
+                            ))
+                            .size(11.0)
+                            .monospace()
+                            .color(BODY),
+                        );
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if ui.button("Aplicar perfil").clicked() {
@@ -330,23 +537,40 @@ impl NovoxApp {
             });
             ui.add_space(10.0);
         }
-        ui.label(RichText::new(format!("Perfil atual: {}", self.active_profile)).size(12.0).color(ACCENT));
+        ui.label(
+            RichText::new(format!("Perfil atual: {}", self.active_profile))
+                .size(12.0)
+                .color(ACCENT),
+        );
     }
 }
 
 impl eframe::App for NovoxApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         egui::TopBottomPanel::top("topbar")
-            .frame(Frame::new().fill(BG).inner_margin(Margin::symmetric(22, 14)))
+            .frame(
+                Frame::new()
+                    .fill(BG)
+                    .inner_margin(Margin::symmetric(22, 14)),
+            )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("N").size(20.0).strong().color(ACCENT));
                     ui.label(RichText::new("NOVOX").size(16.0).strong().color(TEXT));
-                    ui.label(RichText::new("YOUR VOICE. YOUR INSTRUMENT.").size(9.0).strong().color(MUTED));
+                    ui.label(
+                        RichText::new("YOUR VOICE. YOUR INSTRUMENT.")
+                            .size(9.0)
+                            .strong()
+                            .color(MUTED),
+                    );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         Self::status_dot(ui, GREEN, "Sistema online");
                         ui.add_space(12.0);
-                        ui.label(RichText::new(format!("v{}", crate::VERSION)).size(10.0).color(MUTED));
+                        ui.label(
+                            RichText::new(format!("v{}", crate::VERSION))
+                                .size(10.0)
+                                .color(MUTED),
+                        );
                     });
                 });
             });
@@ -354,24 +578,44 @@ impl eframe::App for NovoxApp {
         egui::SidePanel::left("sidebar")
             .exact_width(206.0)
             .resizable(false)
-            .frame(Frame::new().fill(BG).inner_margin(Margin::symmetric(14, 18)))
+            .frame(
+                Frame::new()
+                    .fill(BG)
+                    .inner_margin(Margin::symmetric(14, 18)),
+            )
             .show(ctx, |ui| {
                 ui.add_space(10.0);
                 ui.label(RichText::new("WORKSPACE").size(9.0).strong().color(MUTED));
                 ui.add_space(12.0);
-                if Self::nav_button(ui, self.page == Page::Overview, "◈", "Visão geral") { self.page = Page::Overview; }
-                if Self::nav_button(ui, self.page == Page::Audio, "⌁", "Áudio") { self.page = Page::Audio; }
-                if Self::nav_button(ui, self.page == Page::Midi, "♫", "MIDI") { self.page = Page::Midi; }
-                if Self::nav_button(ui, self.page == Page::Profiles, "▦", "Perfis") { self.page = Page::Profiles; }
+                if Self::nav_button(ui, self.page == Page::Overview, "◈", "Visão geral") {
+                    self.page = Page::Overview;
+                }
+                if Self::nav_button(ui, self.page == Page::Audio, "⌁", "Áudio") {
+                    self.page = Page::Audio;
+                }
+                if Self::nav_button(ui, self.page == Page::Midi, "♫", "MIDI") {
+                    self.page = Page::Midi;
+                }
+                if Self::nav_button(ui, self.page == Page::Profiles, "▦", "Perfis") {
+                    self.page = Page::Profiles;
+                }
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
                     ui.add_space(12.0);
-                    ui.label(RichText::new("NOVOX  ·  RUST EDITION").size(9.0).color(MUTED));
+                    ui.label(
+                        RichText::new("NOVOX  ·  RUST EDITION")
+                            .size(9.0)
+                            .color(MUTED),
+                    );
                     ui.label(RichText::new("Processamento local").size(10.0).color(BODY));
                 });
             });
 
         egui::CentralPanel::default()
-            .frame(Frame::new().fill(BG).inner_margin(Margin::symmetric(28, 24)))
+            .frame(
+                Frame::new()
+                    .fill(BG)
+                    .inner_margin(Margin::symmetric(28, 24)),
+            )
             .show(ctx, |ui| {
                 ui.set_max_width(980.0);
                 match self.page {
@@ -382,9 +626,17 @@ impl eframe::App for NovoxApp {
                 }
                 if let Some(error) = self.last_error.as_ref() {
                     ui.add_space(12.0);
-                    Frame::new().fill(ELEVATED).stroke(Stroke::new(1.0, Color32::from_rgb(130, 70, 70)))
-                        .corner_radius(10.0).inner_margin(12.0).show(ui, |ui| {
-                            ui.label(RichText::new(error).size(11.0).color(Color32::from_rgb(252, 165, 165)));
+                    Frame::new()
+                        .fill(ELEVATED)
+                        .stroke(Stroke::new(1.0, Color32::from_rgb(130, 70, 70)))
+                        .corner_radius(10.0)
+                        .inner_margin(12.0)
+                        .show(ui, |ui| {
+                            ui.label(
+                                RichText::new(error)
+                                    .size(11.0)
+                                    .color(Color32::from_rgb(252, 165, 165)),
+                            );
                         });
                 }
             });

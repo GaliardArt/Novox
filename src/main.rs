@@ -10,8 +10,6 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "NOVOX",
         options,
-        Box::new(|creation_context| {
-            Ok(Box::new(novox::app::NovoxApp::new(creation_context)))
-        }),
+        Box::new(|creation_context| Ok(Box::new(novox::app::NovoxApp::new(creation_context)))),
     )
 }
