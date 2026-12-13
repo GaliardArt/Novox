@@ -15,5 +15,7 @@ name = "novox"
 path = "src/main.rs"
 
 [dependencies]
+cpal = "0.16.0"
+ringbuf = "0.4.8"
 
 [dev-dependencies]
