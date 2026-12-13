@@ -11,6 +11,7 @@ pub mod error;
 pub mod midi;
 pub mod pitch;
 pub mod presets;
+pub mod runtime;
 pub mod tracking;
 
 pub use error::{NovoxError, NovoxResult};
