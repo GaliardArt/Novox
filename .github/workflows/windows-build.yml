@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: novox-rust-ci-${{ github.ref }}
+  group: novox-rust-ci-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
