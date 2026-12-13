@@ -3,7 +3,7 @@
 ## Project direction
 
 The Rust rewrite is a clean implementation of NOVOX, not a line-by-line port of
-the former C++/JUCE code. The C++ implementation remains on dev/C++ as the
+the former C++/JUCE code. The native desktop shell is built with eframe/egui. The C++ implementation remains on dev/C++ as the
 reference implementation. All Rust development takes place on dev/Rust.
 
 ## Workspace boundaries
@@ -71,6 +71,16 @@ CPAL; runtime device availability depends on the host audio system.
 - MIDI CC 123 (All Notes Off) and Pitch Bend reset are available for recovery and note cleanup.
 - MIDI messages are dispatched from a dedicated worker, never from the CPAL audio callback. Device enumeration and connection setup are also outside the callback.
 - Unit tests validate byte encoding, channel mapping, 14-bit bend boundaries and configuration without requiring physical MIDI hardware.
+
+## Desktop interface (Part 6)
+
+- The native shell uses eframe/egui and supports Windows x64 and Linux x64.
+- A centralized dark slate palette defines the base background, cards, elevated surfaces, text hierarchy, subtle borders and accent color.
+- Navigation separates overview, audio settings, MIDI settings and quick profiles.
+- Audio and MIDI pages discover host devices on demand and expose validated sample rate, buffer, channel, MIDI channel and Pitch Bend settings.
+- Preferences are persisted locally through eframe storage using serde; no account or cloud service is required.
+- The UI explicitly distinguishes available devices from an active stream or MIDI connection. Live audio-to-MIDI orchestration is Part 7.
+- UI work, device discovery and settings persistence remain outside the real-time audio callback.
 
 ## Engineering constraints
 
