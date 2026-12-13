@@ -9,11 +9,7 @@ use crate::{NovoxError, NovoxResult};
 
 /// Downmix interleaved input into mono by averaging each frame's channels.
 /// Non-finite input samples are treated as silence. Returns frames written.
-pub fn downmix_interleaved(
-    input: &[f32],
-    channels: u16,
-    output: &mut [f32],
-) -> NovoxResult<usize> {
+pub fn downmix_interleaved(input: &[f32], channels: u16, output: &mut [f32]) -> NovoxResult<usize> {
     if channels == 0 {
         return Err(NovoxError::InvalidConfiguration(
             "downmix channel count must be greater than zero".into(),
@@ -138,7 +134,12 @@ impl Biquad {
         let output = c.b0 * input + self.z1;
         self.z1 = c.b1 * input - c.a1 * output + self.z2;
         self.z2 = c.b2 * input - c.a2 * output;
-        if output.is_finite() { output } else { self.reset(); 0.0 }
+        if output.is_finite() {
+            output
+        } else {
+            self.reset();
+            0.0
+        }
     }
 
     pub fn process_block(&mut self, samples: &mut [f32]) {
@@ -264,8 +265,8 @@ impl NoiseGate {
         } else {
             self.detector_release
         };
-        self.envelope = detector_coefficient * self.envelope
-            + (1.0 - detector_coefficient) * magnitude;
+        self.envelope =
+            detector_coefficient * self.envelope + (1.0 - detector_coefficient) * magnitude;
 
         if self.is_open {
             if self.envelope < self.close_threshold {
@@ -342,8 +343,7 @@ mod tests {
 
     #[test]
     fn high_pass_reduces_dc() {
-        let mut filter = Biquad::high_pass(48_000, 100.0, std::f32::consts::FRAC_1_SQRT_2)
-            .unwrap();
+        let mut filter = Biquad::high_pass(48_000, 100.0, std::f32::consts::FRAC_1_SQRT_2).unwrap();
         let mut output = 0.0;
         for _ in 0..20_000 {
             output = filter.process_sample(0.5);
@@ -355,14 +355,14 @@ mod tests {
     fn peaking_eq_boosts_center_frequency() {
         let mut filter = Biquad::peaking_eq(48_000, 1_000.0, 1.0, 6.0).unwrap();
         let mut samples: Vec<f32> = (0..8192)
-            .map(|index| {
-                (std::f32::consts::TAU * 1_000.0 * index as f32 / 48_000.0).sin()
-            })
+            .map(|index| (std::f32::consts::TAU * 1_000.0 * index as f32 / 48_000.0).sin())
             .collect();
         filter.process_block(&mut samples);
         let input_rms = (0..8192)
             .map(|index| {
-                (std::f32::consts::TAU * 1_000.0 * index as f32 / 48_000.0).sin().powi(2)
+                (std::f32::consts::TAU * 1_000.0 * index as f32 / 48_000.0)
+                    .sin()
+                    .powi(2)
             })
             .sum::<f32>()
             / 8192.0;
@@ -388,9 +388,15 @@ mod tests {
     #[test]
     fn rejects_invalid_filter_and_gate_settings() {
         assert!(Biquad::low_pass(48_000, 24_000.0, 0.7).is_err());
-        assert!(NoiseGate::new(
-            NoiseGateConfig { threshold_db: 1.0, ..NoiseGateConfig::default() },
-            48_000
-        ).is_err());
+        assert!(
+            NoiseGate::new(
+                NoiseGateConfig {
+                    threshold_db: 1.0,
+                    ..NoiseGateConfig::default()
+                },
+                48_000
+            )
+            .is_err()
+        );
     }
 }
