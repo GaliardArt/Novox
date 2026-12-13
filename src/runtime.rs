@@ -6,7 +6,10 @@
 //! reads a small snapshot protected by a mutex that is never used by callbacks.
 
 use std::{
-    sync::{Arc, Mutex, mpsc::{self, Receiver, Sender, TryRecvError}},
+    sync::{
+        Arc, Mutex,
+        mpsc::{self, Receiver, Sender, TryRecvError},
+    },
     thread::{self, JoinHandle},
     time::Duration,
 };
@@ -98,15 +101,15 @@ impl RuntimeController {
     pub fn start(&self, config: RuntimeStartConfig) -> NovoxResult<()> {
         config.app.validate()?;
         self.set_status("Iniciando áudio e MIDI...");
-        self.sender.send(RuntimeCommand::Start(config)).map_err(|_| {
-            NovoxError::OperationFailed("NOVOX worker thread is not available".into())
-        })
+        self.sender
+            .send(RuntimeCommand::Start(config))
+            .map_err(|_| NovoxError::OperationFailed("NOVOX worker thread is not available".into()))
     }
 
     pub fn stop(&self) -> NovoxResult<()> {
-        self.sender.send(RuntimeCommand::Stop).map_err(|_| {
-            NovoxError::OperationFailed("NOVOX worker thread is not available".into())
-        })
+        self.sender
+            .send(RuntimeCommand::Stop)
+            .map_err(|_| NovoxError::OperationFailed("NOVOX worker thread is not available".into()))
     }
 
     pub fn snapshot(&self) -> RuntimeSnapshot {
@@ -149,7 +152,10 @@ struct ActiveSession {
 }
 
 impl ActiveSession {
-    fn start(config: RuntimeStartConfig, snapshot: &Arc<Mutex<RuntimeSnapshot>>) -> NovoxResult<Self> {
+    fn start(
+        config: RuntimeStartConfig,
+        snapshot: &Arc<Mutex<RuntimeSnapshot>>,
+    ) -> NovoxResult<Self> {
         let midi = MidiRouter::connect(
             "NOVOX",
             config.midi_port_index,
@@ -181,7 +187,9 @@ impl ActiveSession {
         let tracker = NoteTracker::new(NoteTrackerConfig::default())?;
         let chunk_samples = frame_capacity
             .checked_mul(usize::from(channels))
-            .ok_or_else(|| NovoxError::InvalidConfiguration("audio analysis buffer is too large".into()))?;
+            .ok_or_else(|| {
+                NovoxError::InvalidConfiguration("audio analysis buffer is too large".into())
+            })?;
 
         if let Ok(mut state) = snapshot.lock() {
             state.running = true;
@@ -210,7 +218,9 @@ impl ActiveSession {
 
     /// Returns true when a complete analysis frame was processed.
     fn process(&mut self, snapshot: &Arc<Mutex<RuntimeSnapshot>>) -> NovoxResult<bool> {
-        let read = self.capture.read_samples(&mut self.interleaved[self.filled_samples..]);
+        let read = self
+            .capture
+            .read_samples(&mut self.interleaved[self.filled_samples..]);
         if read == 0 {
             thread::sleep(Duration::from_millis(2));
             return Ok(false);
