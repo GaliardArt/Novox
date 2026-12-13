@@ -49,6 +49,14 @@ jobs:
       - name: Resolve and lock MIDI backend dependencies
         run: cargo update -p novox
 
+      - name: Upload resolved Cargo lockfile (temporary bootstrap)
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVOX-Cargo-lock-bootstrap-${{ github.sha }}
+          path: Cargo.lock
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
@@ -60,14 +68,6 @@ jobs:
 
       - name: Build Release
         run: cargo build --locked --release
-
-      - name: Upload resolved Cargo lockfile (temporary bootstrap)
-        uses: actions/upload-artifact@v4
-        with:
-          name: NOVOX-Cargo-lock-bootstrap-${{ github.sha }}
-          path: Cargo.lock
-          if-no-files-found: error
-          retention-days: 3
 
       - name: Upload native executable
         uses: actions/upload-artifact@v4
