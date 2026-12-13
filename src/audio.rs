@@ -227,7 +227,7 @@ impl AudioCapture {
                 })?;
 
                 let range = ranges
-                    .filter(|range| {
+                    .find(|range| {
                         options
                             .input_channels
                             .is_none_or(|channels| range.channels() == channels)
@@ -237,7 +237,6 @@ impl AudioCapture {
                             })
                             && is_supported_sample_format(range.sample_format())
                     })
-                    .next()
                     .ok_or_else(|| {
                         NovoxError::InvalidConfiguration(format!(
                             "device '{name}' does not support the requested channel count or sample rate"
@@ -422,16 +421,22 @@ mod tests {
 
     #[test]
     fn capture_options_reject_zero_values() {
-        let mut options = AudioCaptureOptions::default();
-        options.sample_rate_hz = Some(0);
+        let options = AudioCaptureOptions {
+            sample_rate_hz: Some(0),
+            ..AudioCaptureOptions::default()
+        };
         assert!(options.validate().is_err());
 
-        let mut options = AudioCaptureOptions::default();
-        options.input_channels = Some(0);
+        let options = AudioCaptureOptions {
+            input_channels: Some(0),
+            ..AudioCaptureOptions::default()
+        };
         assert!(options.validate().is_err());
 
-        let mut options = AudioCaptureOptions::default();
-        options.buffer_size_frames = Some(0);
+        let options = AudioCaptureOptions {
+            buffer_size_frames: Some(0),
+            ..AudioCaptureOptions::default()
+        };
         assert!(options.validate().is_err());
     }
 
