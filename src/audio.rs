@@ -456,7 +456,14 @@ mod tests {
     #[test]
     fn audio_level_ignores_non_finite_samples() {
         let level = AudioLevel::measure(&[f32::NAN, f32::INFINITY]);
-        assert_eq!(level, AudioLevel { peak: 0.0, rms: 0.0, sample_count: 0 });
+        assert_eq!(
+            level,
+            AudioLevel {
+                peak: 0.0,
+                rms: 0.0,
+                sample_count: 0
+            }
+        );
     }
 
     #[test]
