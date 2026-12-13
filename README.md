@@ -8,30 +8,38 @@ NOVOX is being rebuilt in Rust as a native, offline-first desktop instrument.
 It will transform a monophonic vocal performance into MIDI notes and expressive
 Pitch Bend for virtual instruments, DAWs and music workflows.
 
+## Supported platforms
+
+- Windows 10/11 x64
+- Linux x64 (including Fedora and Ubuntu-based distributions)
+
+Both platforms are first-class targets and are built and tested independently
+through GitHub Actions.
+
 ## Rust rewrite status
 
 The complete rewrite is planned as seven development phases. The initial
-foundation is being established on the dedicated `dev/Rust` branch. The former
-C++ implementation remains preserved on `dev/C++`.
+foundation is being established on the dedicated dev/Rust branch. The former
+C++ implementation remains preserved on dev/C++.
 
 | Phase | Scope |
 |---:|---|
 | 1 | Rust foundation, module boundaries, configuration, errors and CI |
-| 2 | Audio engine and device capture |
+| 2 | Cross-platform audio engine and device capture |
 | 3 | DSP and fundamental-pitch detection |
 | 4 | Note tracking and temporal stability |
-| 5 | MIDI routing, Note On/Off and Pitch Bend |
+| 5 | Cross-platform MIDI routing, Note On/Off and Pitch Bend |
 | 6 | Desktop interface, settings and presets |
 | 7 | Integration, regression testing, packaging and NOVOX 1.0 |
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for technical boundaries
-and engineering constraints.
+See docs/ARCHITECTURE.md for technical boundaries and engineering constraints.
 
 ## Development requirements
 
 - Rust stable (edition 2024)
 - Cargo
 - Git
+- Linux: ALSA development headers and pkg-config
 
 ## Build and test
 
@@ -42,9 +50,9 @@ cargo test --all-targets
 cargo build --release
 ```
 
-On Windows, the same Cargo commands build the native Windows executable.
-GitHub Actions is the canonical build and validation environment for this
-branch; the Windows x64 build artifact is attached to successful workflow runs.
+GitHub Actions is the canonical build and validation environment. Every push
+and pull request to dev/Rust is checked on Linux x64 and Windows x64. Each
+successful platform build publishes its native executable as an artifact.
 
 ## Design principles
 
@@ -57,8 +65,8 @@ branch; the Windows x64 build artifact is attached to successful workflow runs.
 
 ## Project branches
 
-- `dev/Rust`: active Rust rewrite.
-- `dev/C++`: preserved C++ reference implementation.
+- dev/Rust: active Rust rewrite.
+- dev/C++: preserved C++ reference implementation.
 
 ---
 
