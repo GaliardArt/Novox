@@ -28,11 +28,11 @@ C++ implementation remains preserved on dev/C++.
 | 2 | Cross-platform audio engine, device capture, stream configuration and input metering |
 | 3 | Mono DSP, EQ, noise gate, YIN pitch detection and musical note conversion |
 | 4 | Temporal note tracking, confidence filtering, frequency smoothing, deadband, hysteresis and stable Note On/Off events |
-| 5 | Cross-platform MIDI routing, MIDI Note On/Off and Pitch Bend |
+| 5 | Cross-platform MIDI output, Note On/Off, velocity, Pitch Bend and device routing |
 | 6 | Desktop interface, settings and presets |
 | 7 | Integration, regression testing, packaging and NOVOX 1.0 |
 
-The Part 4 tracking API is exposed from `novox::tracking` through `NoteTracker`, `NoteTrackerConfig`, `NoteEvent` and `TrackingEvents`. It produces internal events; MIDI device output is implemented in Part 5.\n\nSee docs/ARCHITECTURE.md for technical boundaries and engineering constraints.
+The Part 4 tracking API is exposed from `novox::tracking` through `NoteTracker`, `NoteTrackerConfig`, `NoteEvent` and `TrackingEvents`. Part 5 exposes native MIDI output through `novox::midi::MidiRouter`, using ALSA on Linux and WinMM on Windows. The MIDI connection must run on a worker thread, not in the audio callback.\n\nSee docs/ARCHITECTURE.md for technical boundaries and engineering constraints.
 
 ## Development requirements
 
