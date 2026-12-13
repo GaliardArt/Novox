@@ -1,0 +1,19 @@
+[package]
+name = "novox"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "A real-time voice-to-MIDI desktop instrument"
+license = "UNLICENSED"
+
+[lib]
+name = "novox"
+path = "src/lib.rs"
+
+[[bin]]
+name = "novox"
+path = "src/main.rs"
+
+[dependencies]
+
+[dev-dependencies]
