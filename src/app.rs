@@ -110,7 +110,7 @@ impl NovoxApp {
             )
             .fill(fill)
             .stroke(if selected {
-                Stroke::new(1.0, BORDER)
+                Stroke::new(1.0_f32, BORDER)
             } else {
                 Stroke::NONE
             })
@@ -136,7 +136,7 @@ impl NovoxApp {
     fn panel<R>(ui: &mut egui::Ui, add_contents: impl FnOnce(&mut egui::Ui) -> R) -> R {
         Frame::new()
             .fill(SURFACE)
-            .stroke(Stroke::new(1.0, BORDER))
+            .stroke(Stroke::new(1.0_f32, BORDER))
             .corner_radius(14.0)
             .inner_margin(Margin::same(18))
             .show(ui, add_contents)
@@ -628,7 +628,7 @@ impl eframe::App for NovoxApp {
                     ui.add_space(12.0);
                     Frame::new()
                         .fill(ELEVATED)
-                        .stroke(Stroke::new(1.0, Color32::from_rgb(130, 70, 70)))
+                        .stroke(Stroke::new(1.0_f32, Color32::from_rgb(130, 70, 70)))
                         .corner_radius(10.0)
                         .inner_margin(12.0)
                         .show(ui, |ui| {
@@ -656,16 +656,16 @@ fn apply_theme(ctx: &egui::Context) {
     visuals.extreme_bg_color = BG;
     visuals.faint_bg_color = SURFACE;
     visuals.widgets.noninteractive.bg_fill = SURFACE;
-    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, BODY);
+    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, BODY);
     visuals.widgets.inactive.bg_fill = ELEVATED;
-    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, BODY);
+    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, BODY);
     visuals.widgets.hovered.bg_fill = Color32::from_rgb(42, 49, 64);
-    visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, TEXT);
+    visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, TEXT);
     visuals.widgets.active.bg_fill = ACCENT;
-    visuals.widgets.active.fg_stroke = Stroke::new(1.0, TEXT);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, TEXT);
     visuals.selection.bg_fill = ACCENT;
-    visuals.selection.stroke = Stroke::new(1.0, TEXT);
-    visuals.window_stroke = Stroke::new(1.0, BORDER);
+    visuals.selection.stroke = Stroke::new(1.0_f32, TEXT);
+    visuals.window_stroke = Stroke::new(1.0_f32, BORDER);
     visuals.window_corner_radius = 14.0.into();
     visuals.widgets.inactive.corner_radius = 9.0.into();
     visuals.widgets.hovered.corner_radius = 9.0.into();
