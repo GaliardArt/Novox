@@ -217,12 +217,9 @@ impl MidiRouter {
 
     fn send_pitch_bend_value(&mut self, value: u16) -> NovoxResult<()> {
         let value = value.min(16_383);
-        let lsb = (value & 0x7F) as u8;
-        let msb = ((value >> 7) & 0x7F) as u8;
         self.send_raw(&pitch_bend_message(self.config.channel_nibble(), value))
     }
 }
-
 
 fn note_on_message(channel_nibble: u8, note: u8, velocity: u8) -> [u8; 3] {
     [0x90 | channel_nibble, note, velocity]
