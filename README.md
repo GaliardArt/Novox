@@ -25,7 +25,7 @@ C++ implementation remains preserved on dev/C++.
 | Phase | Scope |
 |---:|---|
 | 1 | Rust foundation, module boundaries, configuration, errors and CI |
-| 2 | Cross-platform audio engine and device capture |
+| 2 | Cross-platform audio engine, device capture, stream configuration and input metering |
 | 3 | DSP and fundamental-pitch detection |
 | 4 | Note tracking and temporal stability |
 | 5 | Cross-platform MIDI routing, Note On/Off and Pitch Bend |
