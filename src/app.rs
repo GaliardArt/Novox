@@ -1,5 +1,5 @@
 use eframe::egui::{
-    self, Align, Color32, FontId, Frame, Layout, Margin, RichText, Rounding, Sense, Stroke,
+    self, Align, Color32, FontId, Frame, Layout, Margin, RichText, Sense, Stroke,
     Vec2,
 };
 use crate::{
