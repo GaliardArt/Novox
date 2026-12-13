@@ -27,8 +27,8 @@ C++ implementation remains preserved on dev/C++.
 | 1 | Rust foundation, module boundaries, configuration, errors and CI |
 | 2 | Cross-platform audio engine, device capture, stream configuration and input metering |
 | 3 | Mono DSP, EQ, noise gate, YIN pitch detection and musical note conversion |
-| 4 | Note tracking and temporal stability |
-| 5 | Cross-platform MIDI routing, Note On/Off and Pitch Bend |
+| 4 | Temporal note tracking, confidence filtering, frequency smoothing, deadband, hysteresis and stable Note On/Off events |
+| 5 | Cross-platform MIDI routing, MIDI Note On/Off and Pitch Bend |
 | 6 | Desktop interface, settings and presets |
 | 7 | Integration, regression testing, packaging and NOVOX 1.0 |
 
