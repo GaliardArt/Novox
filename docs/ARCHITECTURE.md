@@ -60,6 +60,18 @@ CPAL; runtime device availability depends on the host audio system.
 - Reset clears tracking state and emits NoteOff if a note was active.
 - These are internal note lifecycle events, not MIDI bytes or device output. MIDI encoding, routing and Pitch Bend belong to Part 5.
 
+## MIDI output and routing
+
+- The `midir` backend provides native MIDI output through ALSA on Linux and WinMM on Windows.
+- MIDI output ports are enumerated with their current names and indices. The selected destination is connected explicitly; missing indices and backend failures are returned as errors.
+- `MidiRouter` sends channel-aware Note On and Note Off messages, translating tracker confidence into note velocity.
+- Pitch Bend is encoded as a 14-bit value with the center at 8192, LSB before MSB, and a configurable range from 1 to 12 semitones.
+- On connection, NOVOX configures the destination's Pitch Bend Sensitivity through RPN 0,0, then nulls the RPN selection.
+- Frequency-relative Pitch Bend is calculated against a reference MIDI note. The host/instrument must use the same configured bend range for correct tuning.
+- MIDI CC 123 (All Notes Off) and Pitch Bend reset are available for recovery and note cleanup.
+- MIDI messages are dispatched from a dedicated worker, never from the CPAL audio callback. Device enumeration and connection setup are also outside the callback.
+- Unit tests validate byte encoding, channel mapping, 14-bit bend boundaries and configuration without requiring physical MIDI hardware.
+
 ## Engineering constraints
 
 - Keep blocking work, allocation-heavy work and UI work out of the audio callback.
