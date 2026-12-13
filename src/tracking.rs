@@ -371,10 +371,10 @@ mod tests {
         let mut tracker = tracker();
         tracker.process(Some(estimate(440.0, 0.95)));
         tracker.process(Some(estimate(440.0, 0.95)));
-        tracker.process(Some(estimate(442.0, 0.95)));
+        tracker.process(Some(estimate(445.0, 0.95)));
         let smoothed = tracker.smoothed_frequency_hz().unwrap();
-        assert!(smoothed > 440.0 && smoothed < 442.0);
-        tracker.process(Some(estimate(442.5, 0.95)));
+        assert!(smoothed > 440.0 && smoothed < 445.0);
+        tracker.process(Some(estimate(446.0, 0.95)));
         assert_eq!(tracker.smoothed_frequency_hz(), Some(smoothed));
     }
 
