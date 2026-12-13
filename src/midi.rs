@@ -152,7 +152,11 @@ impl MidiRouter {
                 "MIDI Note On velocity must be greater than zero".into(),
             ));
         }
-        self.send_raw(&note_on_message(self.config.channel_nibble(), note, velocity))
+        self.send_raw(&note_on_message(
+            self.config.channel_nibble(),
+            note,
+            velocity,
+        ))
     }
 
     pub fn send_note_off(&mut self, note: u8) -> NovoxResult<()> {
