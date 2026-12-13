@@ -10,7 +10,7 @@ use eframe::egui::{
 const BG: Color32 = Color32::from_rgb(11, 13, 17);
 const SURFACE: Color32 = Color32::from_rgb(20, 24, 32);
 const ELEVATED: Color32 = Color32::from_rgb(30, 36, 48);
-const BORDER: Color32 = Color32::from_rgba_premultiplied(255, 255, 255, 20);
+const BORDER: Color32 = Color32::from_rgba_unmultiplied(255, 255, 255, 20);
 const TEXT: Color32 = Color32::from_rgb(243, 244, 246);
 const BODY: Color32 = Color32::from_rgb(209, 213, 219);
 const MUTED: Color32 = Color32::from_rgb(156, 163, 175);
