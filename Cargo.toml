@@ -17,6 +17,6 @@ path = "src/main.rs"
 [dependencies]
 cpal = "0.16.0"
 ringbuf = "0.4.8"
-midir = "0.10.3"
+midir = "0.10.4"
 
 [dev-dependencies]
