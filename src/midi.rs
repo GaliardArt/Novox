@@ -336,12 +336,14 @@ mod tests {
             .validate()
             .is_err()
         );
-        assert!(MidiOutputConfig {
-            pitch_bend_range_semitones: 0,
-            ..MidiOutputConfig::default()
-        }
-        .validate()
-        .is_err());
+        assert!(
+            MidiOutputConfig {
+                pitch_bend_range_semitones: 0,
+                ..MidiOutputConfig::default()
+            }
+            .validate()
+            .is_err()
+        );
     }
 
     #[test]
