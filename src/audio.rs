@@ -113,9 +113,9 @@ impl AudioCapture {
         let sample_rate_hz = config.sample_rate.0;
         let queue_capacity = queue_capacity_frames
             .checked_mul(usize::from(channels))
-            .ok_or_else(|| NovoxError::InvalidConfiguration(
-                "audio queue capacity is too large".into()
-            ))?;
+            .ok_or_else(|| {
+                NovoxError::InvalidConfiguration("audio queue capacity is too large".into())
+            })?;
 
         let ring = HeapRb::<f32>::new(queue_capacity);
         let (producer, consumer) = ring.split();
@@ -124,22 +124,36 @@ impl AudioCapture {
 
         let stream = match sample_format {
             SampleFormat::F32 => build_input_stream::<f32>(
-                &device, &config, producer, dropped_samples.clone(), stream_errors.clone()
+                &device,
+                &config,
+                producer,
+                dropped_samples.clone(),
+                stream_errors.clone(),
             ),
             SampleFormat::I16 => build_input_stream::<i16>(
-                &device, &config, producer, dropped_samples.clone(), stream_errors.clone()
+                &device,
+                &config,
+                producer,
+                dropped_samples.clone(),
+                stream_errors.clone(),
             ),
             SampleFormat::U16 => build_input_stream::<u16>(
-                &device, &config, producer, dropped_samples.clone(), stream_errors.clone()
+                &device,
+                &config,
+                producer,
+                dropped_samples.clone(),
+                stream_errors.clone(),
             ),
             unsupported => Err(NovoxError::SubsystemUnavailable(format!(
                 "input sample format {unsupported:?} is not supported yet"
             ))),
         }?;
 
-        stream.play().map_err(|error| NovoxError::OperationFailed(format!(
-            "could not start audio capture on '{name}': {error}"
-        )))?;
+        stream.play().map_err(|error| {
+            NovoxError::OperationFailed(format!(
+                "could not start audio capture on '{name}': {error}"
+            ))
+        })?;
 
         Ok(Self {
             _stream: stream,
@@ -218,9 +232,9 @@ where
             },
             None,
         )
-        .map_err(|error| NovoxError::OperationFailed(format!(
-            "could not create audio input stream: {error}"
-        )))
+        .map_err(|error| {
+            NovoxError::OperationFailed(format!("could not create audio input stream: {error}"))
+        })
 }
 
 #[cfg(test)]
